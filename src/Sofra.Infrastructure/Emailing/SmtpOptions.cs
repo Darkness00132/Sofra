@@ -1,6 +1,5 @@
 namespace Sofra.Infrastructure.Emailing;
 
-/// <summary>SMTP settings bound from the "Smtp" configuration section (Gmail SMTP).</summary>
 public class SmtpOptions
 {
     public const string SectionName = "Smtp";
@@ -9,7 +8,6 @@ public class SmtpOptions
 
     public int Port { get; set; } = 587;
 
-    /// <summary>The Gmail address used to sign in (a Google App Password is required).</summary>
     public string Username { get; set; } = string.Empty;
 
     public string Password { get; set; } = string.Empty;
@@ -18,3 +16,5 @@ public class SmtpOptions
 
     public string FromName { get; set; } = "Sofra";
 }
+
+

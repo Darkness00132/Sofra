@@ -7,7 +7,11 @@ public sealed class UpdateProfileCommandValidator : AbstractValidator<UpdateProf
     public UpdateProfileCommandValidator()
     {
         RuleFor(x => x.PhoneNumber)
-            .NotEmpty().WithMessage("Phone number is required.")
-            .MaximumLength(30).WithMessage("Phone number must be at most 30 characters.");
+            .NotEmpty()
+            .WithMessage("Phone number is required.")
+            .MaximumLength(30)
+            .WithMessage("Phone number must be at most 30 characters.");
     }
 }
+
+

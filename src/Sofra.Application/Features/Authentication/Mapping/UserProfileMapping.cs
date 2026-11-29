@@ -1,8 +1,9 @@
 using Mapster;
-using Sofra.Domain.Entities;
 using Sofra.Application.Constants;
+using Sofra.Application.Features.Authentication.GetProfile;
+using Sofra.Domain.Entities;
 
-namespace Sofra.Application.Features.Authentication.GetProfile.Mapping;
+namespace Sofra.Application.Features.Authentication.Mapping;
 
 /// <summary>
 /// AppUser maps to UserProfileResponse through same-name members (Id, Email, PhoneNumber) —
@@ -14,7 +15,8 @@ public class UserProfileMapping : IRegister
 {
     public void Register(TypeAdapterConfig config)
     {
-        config.NewConfig<AppUser, UserProfileResponse>()
-            .Ignore(d => d.Roles);
+        config.NewConfig<AppUser, UserProfileResponse>().Ignore(d => d.Roles);
     }
 }
+
+

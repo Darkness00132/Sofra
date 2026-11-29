@@ -1,6 +1,5 @@
 namespace Sofra.Infrastructure.Authentication;
 
-/// <summary>JWT settings bound from the "Jwt" configuration section.</summary>
 public class JwtOptions
 {
     public const string SectionName = "Jwt";
@@ -15,3 +14,5 @@ public class JwtOptions
 
     public int RefreshTokenExpiryDays { get; set; } = 7;
 }
+
+
