@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { PageLoader } from "@/shared/components/page-loader"
 import { SurfaceHeader } from "@/shared/components/surface-header"
 import { CART_HERO } from "@/shared/lib/food-image"
+import { formatMoney } from "@/shared/lib/format"
 import { Button, buttonVariants } from "@/shared/components/ui/button"
 import {
   Card,
@@ -73,12 +74,14 @@ export function CartPage() {
                 <div>
                   <p className="font-medium">{item.foodItemName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {item.unitPrice} × {item.quantity} = {item.lineTotal}
+                    {formatMoney(item.unitPrice)} × {item.quantity} ={" "}
+                    {formatMoney(item.lineTotal)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
+                    aria-label={`Decrease ${item.foodItemName} quantity`}
                     disabled={busy}
                     onClick={() =>
                       updateItem.mutate({
@@ -92,6 +95,7 @@ export function CartPage() {
                   <span className="min-w-6 text-center">{item.quantity}</span>
                   <Button
                     variant="outline"
+                    aria-label={`Increase ${item.foodItemName} quantity`}
                     disabled={busy}
                     onClick={() =>
                       updateItem.mutate({
@@ -114,7 +118,7 @@ export function CartPage() {
               </div>
             ))}
             <p className="text-right font-medium">
-              Subtotal: {cart.data.subtotal}
+              Subtotal: {formatMoney(cart.data.subtotal)}
             </p>
           </CardContent>
           <CardFooter className="justify-between">
