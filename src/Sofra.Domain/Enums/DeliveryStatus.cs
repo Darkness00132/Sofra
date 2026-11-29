@@ -6,5 +6,7 @@ public enum DeliveryStatus
     Pending,
     Collected,
     InTransit,
-    Delivered
+    Delivered,
 }
+
+

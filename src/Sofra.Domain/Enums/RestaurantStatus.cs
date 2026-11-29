@@ -5,5 +5,7 @@ public enum RestaurantStatus
     PendingApproval,
     Approved,
     Rejected,
-    Suspended
+    Suspended,
 }
+
+

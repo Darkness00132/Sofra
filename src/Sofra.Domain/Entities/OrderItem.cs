@@ -3,7 +3,6 @@ using Sofra.Domain.Exceptions;
 
 namespace Sofra.Domain.Entities;
 
-/// <summary>Weak entity — owned by <see cref="Order"/>; can only be created through <c>Order.AddItem</c>.</summary>
 public class OrderItem : Entity
 {
     public Guid OrderId { get; private set; }
@@ -16,7 +15,6 @@ public class OrderItem : Entity
 
     public int Quantity { get; private set; }
 
-    /// <summary>Unit price at the time the order was placed (price snapshot).</summary>
     public decimal Price { get; private set; }
 
     private OrderItem() { }
@@ -48,3 +46,5 @@ public class OrderItem : Entity
 
     public decimal LineTotal => Quantity * Price;
 }
+
+

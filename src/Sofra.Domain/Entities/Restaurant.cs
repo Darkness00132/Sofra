@@ -27,16 +27,18 @@ public class Restaurant : AuditableEntity
     public string? ImagePublicId { get; private set; }
 
     public ICollection<FoodType> FoodTypes { get; private set; } = [];
+
     public ICollection<Order> Orders { get; private set; } = [];
+
     public ICollection<RestaurantApplication> Applications { get; private set; } = [];
 
     private Restaurant() { }
 
-    /// <summary>A restaurant only becomes real after its application is approved.</summary>
     public static Restaurant FromApprovedApplication(RestaurantApplication application)
     {
         if (application.Status != RestaurantStatus.Approved)
-            throw new DomainException("A restaurant can only be created from an approved application.");
+            throw new DomainException(
+                "A restaurant can only be created from an approved application.");
 
         return new Restaurant
         {
@@ -50,7 +52,6 @@ public class Restaurant : AuditableEntity
         };
     }
 
-    /// <summary>Call AFTER saving the restaurant so it has a real id.</summary>
     public void LinkApprovedApplication(RestaurantApplication application)
     {
         application.LinkRestaurant(Id);
@@ -65,27 +66,30 @@ public class Restaurant : AuditableEntity
             throw new DomainException("Restaurant address is required.");
 
         Name = name.Trim();
+
         Address = address;
+
         Phone = phone;
+
         Description = description;
     }
 
     public void SetAcceptingOrders(bool accepting) => IsAcceptingOrders = accepting;
 
-    /// <summary>Points the restaurant at its stored picture. The file itself is managed by the file storage service.</summary>
     public void SetImage(string imageUrl, string? publicId)
     {
         if (string.IsNullOrWhiteSpace(imageUrl))
             throw new DomainException("Image URL is required.");
 
         ImageUrl = imageUrl;
+
         ImagePublicId = publicId;
     }
 
-    /// <summary>Removes the picture reference (the stored file is deleted by the file storage service).</summary>
     public void ClearImage()
     {
         ImageUrl = null;
+
         ImagePublicId = null;
     }
 
@@ -95,6 +99,7 @@ public class Restaurant : AuditableEntity
             throw new DomainException($"Restaurant cannot be suspended from {Status} state.");
 
         Status = RestaurantStatus.Suspended;
+
         IsAcceptingOrders = false;
     }
 
@@ -104,8 +109,11 @@ public class Restaurant : AuditableEntity
             throw new DomainException($"Restaurant cannot be reinstated from {Status} state.");
 
         Status = RestaurantStatus.Approved;
+
         IsAcceptingOrders = true;
     }
 
     public bool CanAcceptNewOrders => IsAcceptingOrders && Status == RestaurantStatus.Approved;
 }
+
+

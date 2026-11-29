@@ -1,7 +1,8 @@
-﻿namespace Sofra.Domain.Common
+namespace Sofra.Domain.Common;
+
+public class Entity : IEntity
 {
-    public class Entity : IEntity
-    {
-        public Guid Id { get; set; }
-    }
+    public Guid Id { get; set; }
 }
+
+

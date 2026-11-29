@@ -3,7 +3,6 @@ using Sofra.Domain.Exceptions;
 
 namespace Sofra.Domain.Entities;
 
-/// <summary>Platform-level category (e.g. Burger, Pizza) that all restaurants use.</summary>
 public class FoodCategory : AuditableEntity
 {
     public string Name { get; private set; } = string.Empty;
@@ -19,11 +18,7 @@ public class FoodCategory : AuditableEntity
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Food category name is required.");
 
-        return new FoodCategory
-        {
-            Name = name.Trim(),
-            Description = description,
-        };
+        return new FoodCategory { Name = name.Trim(), Description = description };
     }
 
     public void UpdateInfo(string name, string? description)
@@ -32,6 +27,9 @@ public class FoodCategory : AuditableEntity
             throw new DomainException("Food category name is required.");
 
         Name = name.Trim();
+
         Description = description;
     }
 }
+
+

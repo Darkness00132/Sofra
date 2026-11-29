@@ -3,7 +3,6 @@ using Sofra.Domain.Exceptions;
 
 namespace Sofra.Domain.Entities;
 
-/// <summary>Weak entity — owned by <see cref="Cart"/>; can only be created through <c>Cart.AddItem</c>.</summary>
 public class CartItem : Entity
 {
     public Guid CartId { get; private set; }
@@ -39,3 +38,5 @@ public class CartItem : Entity
         Quantity = quantity;
     }
 }
+
+

@@ -3,10 +3,6 @@ using Sofra.Domain.Enums;
 
 namespace Sofra.Domain.Entities;
 
-/// <summary>
-/// Immutable audit row — a weak entity owned by <see cref="Order"/>;
-/// only created automatically when an order changes status.
-/// </summary>
 public class OrderStatusHistory : Entity
 {
     public Guid OrderId { get; private set; }
@@ -25,7 +21,11 @@ public class OrderStatusHistory : Entity
 
     private OrderStatusHistory() { }
 
-    internal static OrderStatusHistory Create(Guid orderId, OrderStatus status, Guid changedBy, string? reason = null)
+    internal static OrderStatusHistory Create(
+        Guid orderId,
+        OrderStatus status,
+        Guid changedBy,
+        string? reason = null)
     {
         return new OrderStatusHistory
         {
@@ -33,7 +33,9 @@ public class OrderStatusHistory : Entity
             Status = status,
             ChangedByUserId = changedBy,
             Reason = reason,
-            ChangedAt = DateTime.UtcNow,
+            ChangedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
         };
     }
 }
+
+

@@ -12,9 +12,12 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
 
         builder.HasIndex(t => t.Token).IsUnique();
 
-        builder.HasOne(t => t.User)
+        builder
+            .HasOne(t => t.User)
             .WithMany()
             .HasForeignKey(t => t.UserId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+

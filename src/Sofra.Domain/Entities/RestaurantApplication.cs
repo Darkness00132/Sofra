@@ -61,33 +61,38 @@ public class RestaurantApplication : Entity
             Description = description,
             Documents = documents,
             Status = RestaurantStatus.PendingApproval,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
         };
     }
 
     public void Approve(Guid reviewedBy)
     {
         EnsurePendingApproval(nameof(Approve));
+
         Status = RestaurantStatus.Approved;
+
         SetReview(reviewedBy);
     }
 
     public void Reject(string reason, Guid reviewedBy)
     {
         EnsurePendingApproval(nameof(Reject));
+
         if (string.IsNullOrWhiteSpace(reason))
             throw new DomainException("A rejection reason is required.");
 
         Status = RestaurantStatus.Rejected;
+
         RejectionReason = reason;
+
         SetReview(reviewedBy);
     }
 
-    /// <summary>Called once the Restaurant entity is materialized from an approved application.</summary>
     public void LinkRestaurant(Guid restaurantId)
     {
         if (Status != RestaurantStatus.Approved)
-            throw new DomainException("Only an approved application can be linked to a restaurant.");
+            throw new DomainException(
+                "Only an approved application can be linked to a restaurant.");
 
         RestaurantId = restaurantId;
     }
@@ -100,7 +105,10 @@ public class RestaurantApplication : Entity
 
     private void SetReview(Guid reviewedBy)
     {
-        ReviewedAt = DateTime.UtcNow;
+        ReviewedAt = TimeProvider.System.GetUtcNow().UtcDateTime;
+
         ReviewedByUserId = reviewedBy;
     }
 }
+
+

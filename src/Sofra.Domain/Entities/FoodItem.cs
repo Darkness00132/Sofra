@@ -23,6 +23,7 @@ public class FoodItem : AuditableEntity
     public FoodType FoodType { get; private set; } = null!;
 
     public ICollection<OrderItem> OrderItems { get; private set; } = [];
+
     public ICollection<CartItem> CartItems { get; private set; } = [];
 
     private FoodItem() { }
@@ -50,10 +51,6 @@ public class FoodItem : AuditableEntity
         };
     }
 
-    /// <summary>
-    /// Creates the item together with its <see cref="FoodType"/> so the object graph is usable
-    /// without EF navigation fixup (in-memory composition, unit tests).
-    /// </summary>
     public static FoodItem Create(
         FoodType foodType,
         string name,
@@ -62,7 +59,9 @@ public class FoodItem : AuditableEntity
         FoodAvailability availability = FoodAvailability.Available)
     {
         var item = Create(foodType.Id, name, description, price, availability);
+
         item.FoodType = foodType;
+
         return item;
     }
 
@@ -75,7 +74,9 @@ public class FoodItem : AuditableEntity
             throw new DomainException("Food item price cannot be negative.");
 
         Name = name.Trim();
+
         Description = description;
+
         Price = price;
     }
 
@@ -83,22 +84,24 @@ public class FoodItem : AuditableEntity
 
     public void MakeUnavailable() => Availability = FoodAvailability.Unavailable;
 
-    /// <summary>Points the item at its stored picture. The file itself is managed by the file storage service.</summary>
     public void SetImage(string imageUrl, string? publicId)
     {
         if (string.IsNullOrWhiteSpace(imageUrl))
             throw new DomainException("Image URL is required.");
 
         ImageUrl = imageUrl;
+
         ImagePublicId = publicId;
     }
 
-    /// <summary>Removes the picture reference (the stored file is deleted by the file storage service).</summary>
     public void ClearImage()
     {
         ImageUrl = null;
+
         ImagePublicId = null;
     }
 
     public bool IsAvailable => Availability == FoodAvailability.Available;
 }
+
+

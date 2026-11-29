@@ -41,14 +41,18 @@ public class Payment : Entity
     public void MarkCompleted(string? metadata = null)
     {
         EnsurePending(nameof(MarkCompleted));
+
         Status = PaymentStatus.Completed;
-        PaidAt = DateTime.UtcNow;
+
+        PaidAt = TimeProvider.System.GetUtcNow().UtcDateTime;
+
         Metadata ??= metadata;
     }
 
     public void MarkFailed()
     {
         EnsurePending(nameof(MarkFailed));
+
         Status = PaymentStatus.Failed;
     }
 
@@ -63,6 +67,7 @@ public class Payment : Entity
     public void Cancel()
     {
         EnsurePending(nameof(Cancel));
+
         Status = PaymentStatus.Cancelled;
     }
 
@@ -72,3 +77,5 @@ public class Payment : Entity
             throw new DomainException($"Payment is already {Status}; cannot {operation}.");
     }
 }
+
+

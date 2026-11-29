@@ -10,14 +10,18 @@ internal sealed class OrderStatusHistoryConfiguration : IEntityTypeConfiguration
     {
         builder.Property(h => h.Reason).HasMaxLength(1000);
 
-        builder.HasOne(h => h.Order)
+        builder
+            .HasOne(h => h.Order)
             .WithMany(o => o.StatusHistory)
             .HasForeignKey(h => h.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasOne(h => h.ChangedByUser)
+        builder
+            .HasOne(h => h.ChangedByUser)
             .WithMany()
             .HasForeignKey(h => h.ChangedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+

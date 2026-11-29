@@ -3,10 +3,6 @@ using Sofra.Domain.Exceptions;
 
 namespace Sofra.Domain.Entities;
 
-/// <summary>
-/// A refresh token issued for a signed-in user. Single use: issuing a new token pair
-/// revokes the previous one; a token that is revoked or expired is no longer active.
-/// </summary>
 public class RefreshToken : Entity
 {
     public Guid UserId { get; private set; }
@@ -28,7 +24,7 @@ public class RefreshToken : Entity
         if (string.IsNullOrWhiteSpace(token))
             throw new DomainException("Refresh token value is required.");
 
-        if (expiresAt <= DateTime.UtcNow)
+        if (expiresAt <= TimeProvider.System.GetUtcNow().UtcDateTime)
             throw new DomainException("Refresh token expiry must be in the future.");
 
         return new RefreshToken
@@ -36,7 +32,7 @@ public class RefreshToken : Entity
             UserId = userId,
             Token = token,
             ExpiresAt = expiresAt,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
         };
     }
 
@@ -45,8 +41,11 @@ public class RefreshToken : Entity
         if (RevokedAt is not null)
             throw new DomainException("Refresh token is already revoked.");
 
-        RevokedAt = DateTime.UtcNow;
+        RevokedAt = TimeProvider.System.GetUtcNow().UtcDateTime;
     }
 
-    public bool IsActive => RevokedAt is null && DateTime.UtcNow < ExpiresAt;
+    public bool IsActive =>
+        RevokedAt is null && TimeProvider.System.GetUtcNow().UtcDateTime < ExpiresAt;
 }
+
+

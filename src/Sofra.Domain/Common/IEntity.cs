@@ -1,6 +1,5 @@
-﻿namespace Sofra.Domain.Common
-{
-    public interface IEntity
-    {
-    }
-}
+namespace Sofra.Domain.Common;
+
+public interface IEntity { }
+
+

@@ -1,38 +1,32 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Sofra.Infrastructure.Persistent.Migrations
+namespace Sofra.Infrastructure.Persistent.Migrations;
+
+public partial class AddMenuItemImages : Migration
 {
-    /// <inheritdoc />
-    public partial class AddMenuItemImages : Migration
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.AddColumn<string>(
-                name: "ImagePublicId",
-                table: "FoodItems",
-                type: "nvarchar(max)",
-                nullable: true);
+        migrationBuilder.AddColumn<string>(
+            name: "ImagePublicId",
+            table: "FoodItems",
+            type: "nvarchar(max)",
+            nullable: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "ImageUrl",
-                table: "FoodItems",
-                type: "nvarchar(max)",
-                nullable: true);
-        }
+        migrationBuilder.AddColumn<string>(
+            name: "ImageUrl",
+            table: "FoodItems",
+            type: "nvarchar(max)",
+            nullable: true);
+    }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropColumn(
-                name: "ImagePublicId",
-                table: "FoodItems");
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(name: "ImagePublicId", table: "FoodItems");
 
-            migrationBuilder.DropColumn(
-                name: "ImageUrl",
-                table: "FoodItems");
-        }
+        migrationBuilder.DropColumn(name: "ImageUrl", table: "FoodItems");
     }
 }
+
+

@@ -8,5 +8,7 @@ public enum OrderStatus
     Ready,
     Completed,
     Rejected,
-    Cancelled
+    Cancelled,
 }
+
+

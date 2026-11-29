@@ -9,8 +9,11 @@ internal sealed class FoodCategoryConfiguration : IEntityTypeConfiguration<FoodC
     public void Configure(EntityTypeBuilder<FoodCategory> builder)
     {
         builder.Property(c => c.Name).HasMaxLength(100).IsRequired();
+
         builder.Property(c => c.Description).HasMaxLength(1000);
 
         builder.HasIndex(c => c.Name).IsUnique();
     }
 }
+
+

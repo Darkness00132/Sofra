@@ -54,20 +54,22 @@ public class Transaction : Entity
             Description = description,
             ReferenceNumber = referenceNumber,
             Status = TransactionStatus.Completed,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
         };
     }
 
     public void MarkFailed()
     {
         EnsureNotTerminal(nameof(MarkFailed));
+
         Status = TransactionStatus.Failed;
     }
 
     public void Reverse()
     {
         if (Status != TransactionStatus.Completed)
-            throw new DomainException($"Only a completed transaction can be reversed, not {Status}.");
+            throw new DomainException(
+                $"Only a completed transaction can be reversed, not {Status}.");
 
         Status = TransactionStatus.Reversed;
     }
@@ -78,3 +80,5 @@ public class Transaction : Entity
             throw new DomainException($"Transaction is {Status}; cannot {operation}.");
     }
 }
+
+

@@ -3,10 +3,6 @@ using Sofra.Domain.Exceptions;
 
 namespace Sofra.Domain.Entities;
 
-/// <summary>
-/// A restaurant's own grouping under a platform <see cref="FoodCategory"/>
-/// (e.g. "Beef Burgers" under the platform category "Burger").
-/// </summary>
 public class FoodType : AuditableEntity
 {
     public string Name { get; private set; } = string.Empty;
@@ -25,7 +21,11 @@ public class FoodType : AuditableEntity
 
     private FoodType() { }
 
-    public static FoodType Create(Guid restaurantId, Guid foodCategoryId, string name, string? description = null)
+    public static FoodType Create(
+        Guid restaurantId,
+        Guid foodCategoryId,
+        string name,
+        string? description = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new DomainException("Food type name is required.");
@@ -45,6 +45,9 @@ public class FoodType : AuditableEntity
             throw new DomainException("Food type name is required.");
 
         Name = name.Trim();
+
         Description = description;
     }
 }
+
+
