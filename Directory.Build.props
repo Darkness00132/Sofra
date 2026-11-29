@@ -1,0 +1,9 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- .editorconfig style rules are evaluated at build time, so the whole
+         solution is held to the same formatting conventions -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+</Project>
