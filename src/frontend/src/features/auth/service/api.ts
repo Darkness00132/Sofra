@@ -28,11 +28,25 @@ export const authQueryKeys = {
 
 // ─── Endpoint functions ──────────────────────────────────────────────────────
 
-export async function registerAccount(
-  request: RegisterRequest
-): Promise<LoginResponse> {
-  const response = await api.post("/auth/register", request)
-  return loginResponseSchema.parse(response.data)
+/**
+ * Registration returns 204 with no body (no auto-sign-in — the account must
+ * verify its email first), so there is deliberately nothing to parse.
+ */
+export async function registerAccount(request: RegisterRequest): Promise<void> {
+  await api.post("/auth/register", request)
+}
+
+export async function verifyEmail(request: {
+  email: string
+  otp: string
+}): Promise<void> {
+  await api.post("/auth/verify-email", request)
+}
+
+export async function resendVerificationCode(request: {
+  email: string
+}): Promise<void> {
+  await api.post("/auth/resend-verification", request)
 }
 
 export async function signIn(request: LoginRequest): Promise<LoginResponse> {
@@ -128,19 +142,24 @@ export function useLoginMutation() {
   })
 }
 
-/** Register and store the session (registration auto-signs the user in). */
+/**
+ * Register a new account. The backend returns 204 without a session — the
+ * user must verify the emailed code before signing in.
+ */
 export function useRegisterMutation() {
-  const setSession = useAuthStore((state) => state.setSession)
-  const setUser = useAuthStore((state) => state.setUser)
-  const queryClient = useQueryClient()
-
   return useMutation({
-    mutationFn: async (request: RegisterRequest) => {
-      const response = await registerAccount(request)
-      await openSession(response, setSession, setUser, queryClient)
-      return response
-    },
+    mutationFn: async (request: RegisterRequest) => registerAccount(request),
   })
+}
+
+/** Consume the emailed 6-digit code and confirm the account's email. */
+export function useVerifyEmailMutation() {
+  return useMutation({ mutationFn: verifyEmail })
+}
+
+/** Email a fresh verification code (anti-enumeration: always succeeds). */
+export function useResendVerificationMutation() {
+  return useMutation({ mutationFn: resendVerificationCode })
 }
 
 /**

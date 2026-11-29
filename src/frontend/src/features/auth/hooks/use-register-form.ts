@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useForm } from "@tanstack/react-form"
-import { useNavigate } from "react-router-dom"
 import { asApiError, routeApiErrorToForm } from "@/shared/lib/error-mapper"
 import { useRegisterMutation } from "../service/api"
 import { registerFormSchema } from "../models/schemas"
@@ -8,15 +7,16 @@ import { registerFormSchema } from "../models/schemas"
 const FIELD_NAMES = ["email", "password"] as const
 
 /**
- * View model for the registration page. Registration auto-signs the user in,
- * so a successful submit lands on the home page with a live session.
+ * View model for the registration page. The backend returns 204 with no
+ * session — the account must verify its emailed code first — so success
+ * swaps the page to a "check your email" confirmation.
  * EMAIL_ALREADY_REGISTERED is routed to the email field by the shared
  * error mapper's code registry.
  */
 export function useRegisterForm() {
-  const navigate = useNavigate()
   const register = useRegisterMutation()
   const [formError, setFormError] = useState<string | null>(null)
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
 
   const form = useForm({
     defaultValues: { email: "", password: "", confirmPassword: "" },
@@ -28,7 +28,7 @@ export function useRegisterForm() {
           email: value.email,
           password: value.password,
         })
-        navigate("/", { replace: true })
+        setRegisteredEmail(value.email)
       } catch (error) {
         const apiError = asApiError(error)
         if (!apiError) throw error
@@ -45,5 +45,5 @@ export function useRegisterForm() {
     },
   })
 
-  return { form, formError }
+  return { form, formError, registeredEmail }
 }

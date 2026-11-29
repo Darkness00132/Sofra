@@ -1,4 +1,5 @@
-import { Outlet, createBrowserRouter, Navigate } from "react-router-dom"
+import { useEffect } from "react"
+import { Outlet, createBrowserRouter, Navigate, useLocation } from "react-router-dom"
 import { AdminLayout } from "./admin-layout"
 import { AppLayout } from "./app-layout"
 import { AuthLayout } from "./auth-layout"
@@ -17,12 +18,27 @@ import { RequireAuth } from "@/shared/components/require-auth"
 import { RequireRoles } from "@/shared/components/require-roles"
 import { Roles } from "@/shared/constants/roles"
 
+/** Every route change starts at the top — SPA navigation keeps the old scroll otherwise. */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return <Outlet />
+}
+
 export const router = createBrowserRouter([
-  // Guest auth routes (login, register, forgot password)
+  // Pathless parent: renders ScrollToTop around every matched route
   {
-    element: <AuthLayout />, // public auth pages
-    children: guestAuthRoutes,
-  },
+    element: <ScrollToTop />,
+    children: [
+      // Guest auth routes (login, register, forgot password)
+      {
+        element: <AuthLayout />, // public auth pages
+        children: guestAuthRoutes,
+      },
   // Root redirects based on role
   { path: "/", element: <RoleHome /> },
   // Customer marketplace layout
@@ -58,6 +74,8 @@ export const router = createBrowserRouter([
     ),
     children: adminRoutes,
   },
-  // Catch‑all redirect
-  { path: "*", element: <Navigate to="/" replace /> },
+      // Catch‑all redirect
+      { path: "*", element: <Navigate to="/" replace /> },
+    ],
+  },
 ]);

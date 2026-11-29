@@ -101,3 +101,8 @@ export const resetPasswordFormSchema = z
     path: ["confirmPassword"],
     message: "Passwords do not match.",
   })
+
+export const verifyEmailFormSchema = z.object({
+  email: z.email("Enter a valid email address."),
+  otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
+})

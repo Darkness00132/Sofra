@@ -76,6 +76,12 @@ export function LoginPage() {
           >
             Forgot password?
           </Link>
+          <Link
+            to="/verify-email"
+            className="text-sm text-muted-foreground hover:underline"
+          >
+            Verify email
+          </Link>
           <Link to="/register" className="text-sm hover:underline">
             Create account
           </Link>

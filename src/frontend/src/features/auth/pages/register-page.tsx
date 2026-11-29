@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { FormTextField } from "@/shared/components/form-text-field"
-import { Button } from "@/shared/components/ui/button"
+import { Button, buttonVariants } from "@/shared/components/ui/button"
 import {
   Card,
   CardContent,
@@ -12,7 +12,34 @@ import {
 import { useRegisterForm } from "../hooks/use-register-form"
 
 export function RegisterPage() {
-  const { form, formError } = useRegisterForm()
+  const { form, formError, registeredEmail } = useRegisterForm()
+
+  if (registeredEmail) {
+    return (
+      <main>
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <CardTitle>Check your email</CardTitle>
+            <CardDescription>
+              We sent a 6-digit verification code to {registeredEmail}. Verify
+              your email to activate the account, then sign in.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Link
+              to={`/verify-email?email=${encodeURIComponent(registeredEmail)}`}
+              className={buttonVariants({})}
+            >
+              Enter the code
+            </Link>
+            <Link to="/login" className="text-sm hover:underline">
+              Back to sign in
+            </Link>
+          </CardContent>
+        </Card>
+      </main>
+    )
+  }
 
   return (
     <main>

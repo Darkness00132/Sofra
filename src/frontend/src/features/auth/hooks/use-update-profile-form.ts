@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useForm } from "@tanstack/react-form"
+import { toast } from "sonner"
 import { asApiError, routeApiErrorToForm } from "@/shared/lib/error-mapper"
 import { useProfileQuery, useUpdateProfileMutation } from "../service/api"
 import { updateProfileFormSchema } from "../models/schemas"
@@ -9,6 +10,7 @@ const FIELD_NAMES = ["phoneNumber"] as const
 /**
  * View model for the profile page: seeds the phone number from the loaded
  * profile, validates with the feature schema and routes server failures.
+ * Success confirms with a toast so saving never feels silent.
  */
 export function useUpdateProfileForm() {
   const profile = useProfileQuery()
@@ -22,6 +24,7 @@ export function useUpdateProfileForm() {
       setFormError(null)
       try {
         await update.mutateAsync(value)
+        toast.success("Profile saved.")
       } catch (error) {
         const apiError = asApiError(error)
         if (!apiError) throw error
