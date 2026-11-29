@@ -15,6 +15,11 @@ import {
 } from "@/shared/components/ui/card"
 import { useMyOrdersQuery } from "../service/api"
 import type { MyOrdersFilter } from "../models/schemas"
+import {
+  formatDateTime,
+  formatMoney,
+  paymentMethodLabel,
+} from "@/shared/lib/format"
 
 /**
  * The customer's order history with status/date filters and paging (FR-36,
@@ -83,20 +88,19 @@ export function OrdersPage() {
                     to={`/orders/${order.id}`}
                     className="hover:underline"
                   >
-                    Order {order.id.slice(0, 8)}…
+                    {order.restaurantName} — order #{order.id.slice(0, 8)}
                   </Link>
                 </CardTitle>
                 <CardDescription className="flex flex-wrap items-center gap-2">
-                  <span>{order.restaurantName}</span>
                   <Badge variant="secondary">{order.status}</Badge>
-                  <span>{new Date(order.createdAt).toLocaleString()}</span>
+                  <span>{formatDateTime(order.createdAt)}</span>
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex items-center justify-between text-sm">
                 <span>
-                  {order.fulfilmentType} · {order.paymentMethod}
+                  {order.fulfilmentType} · {paymentMethodLabel(order.paymentMethod)}
                 </span>
-                <span className="font-medium">Total: {order.total}</span>
+                <span className="font-medium">Total: {formatMoney(order.total)}</span>
               </CardContent>
             </Card>
           ))}
