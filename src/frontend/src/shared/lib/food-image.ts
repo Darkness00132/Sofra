@@ -26,6 +26,22 @@ function pick(seed: string, images: readonly string[]): string {
   return images[hash % images.length]!
 }
 
+/** Dish-type keyword → photo, so a pizza never shows as a dessert. */
+const DISH_KEYWORDS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/pizza|margherita|pepperoni/i, "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80"],
+  [/burger/i, "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80"],
+  [/pasta|spaghetti|penne/i, "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80"],
+  [/drink|lemonade|juice|soda|cola|water|tea|coffee/i, "https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=800&q=80"],
+  [/salad/i, "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80"],
+]
+
+function pickDish(seed: string): string {
+  for (const [pattern, image] of DISH_KEYWORDS) {
+    if (pattern.test(seed)) return image
+  }
+  return pick(seed, DISHES)
+}
+
 /** Uploaded picture when the API has one, otherwise a stable food photo. */
 export function coverImage(url: string | null | undefined, seed: string): string {
   if (url && url.trim().length > 0) return url
@@ -34,7 +50,7 @@ export function coverImage(url: string | null | undefined, seed: string): string
 
 export function dishImage(url: string | null | undefined, seed: string): string {
   if (url && url.trim().length > 0) return url
-  return pick(seed, DISHES)
+  return pickDish(seed)
 }
 
 export const MARKET_HERO =

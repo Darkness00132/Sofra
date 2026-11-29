@@ -54,7 +54,7 @@ export function MyRestaurantPage() {
           <CardHeader>
             <CardTitle>No restaurant yet</CardTitle>
             <CardDescription>
-              Your storefront appears once your application is approved (BR-01).
+              Your storefront appears once your application is approved.
             </CardDescription>
           </CardHeader>
           <CardFooter>

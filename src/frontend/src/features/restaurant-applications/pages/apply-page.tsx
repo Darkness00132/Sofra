@@ -25,7 +25,7 @@ export function ApplyPage() {
           <CardTitle>Apply for a Sofra storefront</CardTitle>
           <CardDescription>
             Administrators review every application before the restaurant goes
-            live (BR-01).
+            live.
           </CardDescription>
         </CardHeader>
         <CardContent>

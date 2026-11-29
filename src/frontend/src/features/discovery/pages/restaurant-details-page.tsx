@@ -6,6 +6,7 @@ import { PageLoader } from "@/shared/components/page-loader"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button, buttonVariants } from "@/shared/components/ui/button"
 import { coverImage, dishImage } from "@/shared/lib/food-image"
+import { formatMoney } from "@/shared/lib/format"
 import { selectIsAuthenticated, useAuthStore } from "@/shared/stores/auth.store"
 import { useRestaurantDetailsQuery, useRestaurantMenuQuery } from "../service/api"
 
@@ -125,7 +126,7 @@ export function RestaurantDetailsPage() {
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex items-start justify-between gap-3">
                         <p className="font-medium">{item.name}</p>
-                        <p className="font-semibold tabular-nums">{item.price}</p>
+                        <p className="font-semibold tabular-nums">{formatMoney(item.price)}</p>
                       </div>
                       <p className="line-clamp-2 text-sm text-muted-foreground">
                         {item.description}

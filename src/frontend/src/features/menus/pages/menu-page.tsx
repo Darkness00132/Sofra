@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card"
 import { Input } from "@/shared/components/ui/input"
+import { formatMoney } from "@/shared/lib/format"
 import {
   useAddMenuItemMutation,
   useAddMenuTypeMutation,
@@ -52,7 +53,7 @@ export function MenuPage() {
           <CardHeader>
             <CardTitle>No restaurant yet</CardTitle>
             <CardDescription>
-              Your menu appears once your application is approved (BR-01).
+              Your menu appears once your application is approved.
             </CardDescription>
           </CardHeader>
         </Card>
@@ -139,7 +140,7 @@ export function MenuPage() {
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="font-medium">
-                        {item.name} · {item.price}
+                        {item.name} · {formatMoney(item.price)}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {item.description}

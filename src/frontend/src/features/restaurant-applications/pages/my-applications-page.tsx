@@ -9,6 +9,10 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card"
 import { useMyApplicationsQuery } from "../service/api"
+import {
+  formatDateTime,
+  restaurantStatusLabel,
+} from "@/shared/lib/format"
 
 /**
  * Tracks the signed-in user's own applications and their review status
@@ -43,9 +47,8 @@ export function MyApplicationsPage() {
             <CardHeader>
               <CardTitle>{application.restaurantName}</CardTitle>
               <CardDescription>
-                Submitted{" "}
-                {new Date(application.createdAt).toLocaleString()} ·{" "}
-                {application.status}
+                Submitted {formatDateTime(application.createdAt)} ·{" "}
+                {restaurantStatusLabel(application.status)}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-1 text-sm">
@@ -57,7 +60,7 @@ export function MyApplicationsPage() {
               ) : null}
               {application.reviewedAt ? (
                 <p className="text-muted-foreground">
-                  Reviewed {new Date(application.reviewedAt).toLocaleString()}
+                  Reviewed {formatDateTime(application.reviewedAt)}
                 </p>
               ) : null}
             </CardContent>

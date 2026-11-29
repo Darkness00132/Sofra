@@ -109,10 +109,9 @@ export function RestaurantOrderDetailsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Status transitions (FR-33…FR-35)</CardTitle>
+          <CardTitle>Status transitions</CardTitle>
           <CardDescription>
-            The domain validates every transition — invalid ones return 422
-            (BR-06, BR-08).
+            Only valid status changes are accepted.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
