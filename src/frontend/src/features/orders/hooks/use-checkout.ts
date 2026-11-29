@@ -57,14 +57,29 @@ export function useCheckout(onPlaced: (order: PlaceOrderResponse) => void) {
   })
 
   // A read of the exact charges — re-computed when the fulfilment choice
-  // changes. The delivery address does not change the charges.
+  // changes. The backend rejects a delivery preview without an address, so
+  // the query stays disabled until the form can produce one; the address
+  // itself does not change the charges, so one quote per fulfilment state
+  // is cached (staleTime avoids the StrictMode remount refetch).
+  const fulfilmentType = form.state.values.fulfilmentType
+  const hasAddress = form.state.values.deliveryAddress.trim().length > 0
   const charges = useQuery({
-    queryKey: ["orders", "preview", form.state.values.fulfilmentType],
+    queryKey: [
+      "orders",
+      "preview",
+      fulfilmentType,
+      fulfilmentType === "Delivery" ? "addressed" : "no-address",
+    ],
     queryFn: () =>
       previewOrder({
-        fulfilmentType: form.state.values.fulfilmentType,
-        deliveryAddress: null,
+        fulfilmentType,
+        deliveryAddress:
+          fulfilmentType === "Delivery"
+            ? form.state.values.deliveryAddress.trim()
+            : null,
       }),
+    enabled: fulfilmentType === "Pickup" || hasAddress,
+    staleTime: 30_000,
   })
 
   return { form, charges, formError, isPlacing: place.isPending }

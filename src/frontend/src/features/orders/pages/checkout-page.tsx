@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { Link, Navigate } from "react-router-dom"
 import { FormTextField } from "@/shared/components/form-text-field"
 import { PageLoader } from "@/shared/components/page-loader"
 import { Button } from "@/shared/components/ui/button"
@@ -10,17 +10,24 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card"
+import { useCartQuery } from "@/features/carts/service/api"
+import { formatMoney } from "@/shared/lib/format"
 import { useCheckout } from "../hooks/use-checkout"
 
 /**
  * Checkout (FR-25…FR-31): reviews the exact charges for the current cart
  * (preview refreshes on fulfilment change), collects fulfilment + payment and
- * places the order.
+ * places the order. An empty cart has nothing to check out — back to the cart.
  */
 export function CheckoutPage() {
   const { form, charges, formError, isPlacing } = useCheckout(() => {
     // placement success — the hook navigates; nothing else to do here
   })
+  const cart = useCartQuery()
+
+  if (cart.isSuccess && cart.data.items.length === 0) {
+    return <Navigate to="/cart" replace />
+  }
 
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-4 p-4">
@@ -28,7 +35,7 @@ export function CheckoutPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Charges (FR-25, FR-27)</CardTitle>
+          <CardTitle>Charges</CardTitle>
           <CardDescription>
             Computed from your current cart — refreshes when you change the
             fulfilment method.
@@ -37,6 +44,10 @@ export function CheckoutPage() {
         <CardContent className="text-sm">
           {charges.isLoading ? (
             <PageLoader />
+          ) : charges.fetchStatus === "idle" ? (
+            <p className="text-muted-foreground">
+              Enter a delivery address to see the delivery charges.
+            </p>
           ) : charges.isError ? (
             <p className="text-destructive">
               {(charges.error as Error).message}
@@ -45,19 +56,19 @@ export function CheckoutPage() {
             <div className="flex flex-col gap-1">
               <p>
                 <span className="text-muted-foreground">Subtotal: </span>
-                {charges.data.subtotal}
+                {formatMoney(charges.data.subtotal)}
               </p>
               <p>
                 <span className="text-muted-foreground">Tax: </span>
-                {charges.data.tax}
+                {formatMoney(charges.data.tax)}
               </p>
               <p>
                 <span className="text-muted-foreground">Delivery fee: </span>
-                {charges.data.deliveryFee}
+                {formatMoney(charges.data.deliveryFee)}
               </p>
               <p className="text-base font-medium">
                 <span className="text-muted-foreground">Total: </span>
-                {charges.data.total}
+                {formatMoney(charges.data.total)}
               </p>
             </div>
           ) : null}
@@ -66,7 +77,7 @@ export function CheckoutPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Fulfilment & payment (FR-26, FR-27)</CardTitle>
+          <CardTitle>Fulfilment & payment</CardTitle>
           <CardDescription>
             Delivery requires an address; cash payments complete when the order
             does.
