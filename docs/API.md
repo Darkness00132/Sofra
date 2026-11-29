@@ -14,17 +14,18 @@ Base path: `api/v1/...`. Auth: JWT bearer. Roles: **Customer**, **Restaurant own
 
 | Method | Path | When to use |
 |---|---|---|
-| POST | `/auth/register` | New customer sign-up |
-| POST | `/auth/login` | Sign in |
+| POST | `/auth/register` | New customer sign-up — returns 204 with no session; a 6-digit verification code is emailed |
+| POST | `/auth/verify-email` | Confirm the email with the emailed code — required before the first sign-in |
+| POST | `/auth/resend-verification` | Email a fresh code (silently succeeds even for unknown/verified emails) |
+| POST | `/auth/login` | Sign in — blocked until the email is verified |
 | POST | `/auth/refresh` | Access token expired — get a new pair |
 | POST | `/auth/logout` | End the session (revokes refresh token) |
 | POST | `/auth/forgot-password` | Request a password-reset OTP by email |
-| POST | `/auth/reset-password` | Reset password using the OTP |
-| POST | `/auth/verify-email` | Verify email using the token from registration |
+| POST | `/auth/reset-password` | Reset password using the emailed OTP |
 | GET | `/auth/me` | Read the signed-in user's profile |
-| PUT | `/auth/me` | Update profile |
+| PUT | `/auth/me` | Update profile (phone number) |
 
-**Flow:** register/login → store both tokens → send access token on every call → refresh when it expires → logout on sign-out.
+**Flow:** register → verify the emailed code (`verify-email`, resending is available) → login → store both tokens → send the access token on every call → refresh when it expires → logout on sign-out.
 
 ## Cart (customer)
 

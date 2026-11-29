@@ -8,7 +8,7 @@ Sofra.Domain  ←  Sofra.Application  ←  Sofra.Infrastructure  ←  Sofra.Api
 
 The rule is mechanical: an inner project never references an outer one. `Domain` depends on no runtime library (only a MediatR reference for a domain-event marker that's unused for now). The framework-specific packages — EF Core, JWT, Gmail SMTP, Cloudinary, Scalar docs — live in the two outermost projects only, keeping the business logic portable and testable.
 
-Related: [frontend-architecture](frontend-architecture.md) · [erd](erd.md) · [API](API.md) · [PRD](PRD.md)
+Related: [frontend-architecture](frontend-architecture.md) · [erd](erd.md) · [API](API.md) · [PRD](PRD.md) · [SRS](SRS.md)
 
 ## 1. The four projects
 
@@ -25,9 +25,9 @@ The Domain is the heart of the system. Every entity is **rich**: a private param
 
 **Base types.** `Entity` is just a `Guid Id`. `AuditableEntity : Entity` adds `CreatedAt`, `LastModifiedAt?`, `ModifiedBy?` — `ModifiedBy` is a bare Guid column, **not a foreign key** (informational only). Only four aggregates are audited — `FoodCategory`, `FoodType`, `FoodItem`, `Restaurant` — and those columns are stamped by an interceptor in Infrastructure (§4.5), so they're meaningless outside the persistence boundary. The rest (`Order`, `Cart`, `Payment`, …) are plain `Entity` and stamp their own `CreatedAt` in their factories.
 
-**Entities.** Sixteen, covering users/roles (ASP.NET Identity, Guid keys), the restaurant → food type → food item menu chain, ordering (`Order`, `OrderItem`, and `OrderStatusHistory` which records every state change), plus `Cart`, `Payment` and the `Transaction` ledger, `RefreshToken`, and `EmailOtp`. Every field, type, and foreign key is catalogued in [erd.md](erd.md).
+**Entities.** Sixteen, covering users/roles (ASP.NET Identity, Guid keys), the restaurant → food type → food item menu chain, ordering (`Order`, `OrderItem`, and `OrderStatusHistory` which records every state change — creation included: `Order.Create` opens the history with the initial `Pending` row), plus `Cart`, `Payment` and the `Transaction` ledger, `RefreshToken`, and `EmailOtp` (one one-time-code entity serving both email verification and password reset, distinguished by `OtpPurpose`). Every field, type, and foreign key is catalogued in [erd.md](erd.md).
 
-**Building and changing.** Every object is built with `Create(...)` (or `FromApprovedApplication` for a restaurant born from a review) and changed through intent-named mutators — `MakeAvailable`, `Suspend`, `Accept`, `Cancel`. `Order` is a real state machine: `Accept → StartPreparing → MarkReady → Complete`, alongside `Reject` and `Cancel`; each transition appends an `OrderStatusHistory` row. A cart holds one restaurant only — `AddItem` throws if you hand it an item from a different one.
+**Building and changing.** Every object is built with `Create(...)` (or `FromApprovedApplication` for a restaurant born from a review) and changed through intent-named mutators — `MakeAvailable`, `Suspend`, `Accept`, `Cancel`. `Order` is a real state machine: `Accept → StartPreparing → MarkReady → Complete`, alongside `Reject` and `Cancel`; creation and every transition append an `OrderStatusHistory` row, so the history is never empty. A cart holds one restaurant only — `AddItem` throws if you hand it an item from a different one.
 
 **Guards throw `DomainException`.** Invalid transitions — accepting an already-cancelled order, mixing two restaurants in one cart — throw `DomainException` (plain `Exception`). The Application layer either lets it escape (→ HTTP 422 below) or catches it and turns it into a friendlier conflict (e.g. `CART_RESTAURANT_MISMATCH` → 409).
 
@@ -43,7 +43,7 @@ The Domain is the heart of the system. Every entity is **rich**: a private param
 
 | Area | Actions | What it does |
 |---|---|---|
-| Authentication | 9 | login, register, refresh, logout, profile, password reset, email verification |
+| Authentication | 10 | login, register, refresh, logout, profile, password reset, email verification + resend |
 | Carts | 5 | read cart, add / update / remove / clear items |
 | Discovery | 2 | public restaurant list + details |
 | FoodCategories | 4 | manage the platform's category catalogue |
@@ -62,9 +62,13 @@ Conventions: reads and writes are separate records even when they share a handle
 
 **Auditing.** A `SaveChangesInterceptor` stamps `CreatedAt`/`LastModifiedAt` (from an injected `TimeProvider`) and `ModifiedBy` (the current user's claim from `HttpContext`) on the audited entities.
 
-**Integration services** implement the Application's ports: `JwtTokenProvider` (15-minute access JWT + a single-use 7-day refresh row), `GmailEmailSender` (MailKit, SMTP 587), and `CloudinaryFileStorage` (deliberately rule-free — the image rules live in the Application validators).
+**Integration services** implement the Application's ports: `JwtTokenProvider` (15-minute access JWT + a single-use 7-day refresh row), `GmailEmailSender` (MailKit, SMTP 587), and `CloudinaryFileStorage` (deliberately rule-free — the image rules live in the Application validators; a Cloudinary-side rejection surfaces as a descriptive failure, not a crash).
 
-**DI and startup** (`AddInfrastructure`): EF Core + interceptor, Identity (with the default token providers that email confirmation and password reset require), and three hosted services running in this order at startup: **apply migrations → seed roles** (Customer / Restaurant / Administrator) **→ seed the admin** (from config, defaults `admin@sofra.test`).
+**Background jobs.** Outgoing emails don't block requests: `IJobScheduler` exposes a single `Schedule(expression, criticality)` method, and its `HangfireJobScheduler` adapter enqueues onto a Hangfire SQL-backed queue (`JobCriticality.Critical` / `Default` / `Low`; registration and password-reset emails are Critical). Hangfire runs with a two-worker cap on the same connection string — per-core defaults churn SQL polling and starve query memory on constrained machines — and the dashboard is at `/hangfire`. Failed sends retry with backoff; a request that scheduled a job succeeds even if the SMTP server is down.
+
+**DI and startup** (`AddInfrastructure`): EF Core + interceptor, Identity (with the default token providers that email confirmation and password reset require), Hangfire, and three hosted services running in this order at startup: **apply migrations → seed roles** (Customer / Restaurant / Administrator) **→ seed the admin** (from config, defaults `admin@sofra.test`).
+
+**Credentials live in user-secrets, not in appsettings.** `appsettings.json` carries labeled placeholders documenting what to enter; in the Development environment the real SMTP, Cloudinary, and admin values are loaded from `dotnet user-secrets` (`Smtp:Username`, `Smtp:Password`, `Smtp:From`, `Cloudinary:ApiKey`, `Cloudinary:ApiSecret`, `Admin:Password`), so nothing sensitive is ever committed.
 
 ## 5. Sofra.Api — the HTTP edge
 

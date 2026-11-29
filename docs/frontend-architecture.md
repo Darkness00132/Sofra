@@ -2,7 +2,7 @@
 
 **What this is.** The storefront: a React 19 + TypeScript + Vite single-page app in `src/frontend/` — its own npm project, *not* part of the .NET solution. It talks to the versioned Web API at `/api/v1`.
 
-Related: [backend-architecture](backend-architecture.md) · [erd](erd.md) · [API](API.md) · [PRD](PRD.md)
+Related: [backend-architecture](backend-architecture.md) · [erd](erd.md) · [API](API.md) · [PRD](PRD.md) · [SRS](SRS.md)
 
 ## 1. The stack
 
@@ -13,7 +13,7 @@ Strict TypeScript (with `erasableSyntaxOnly`, so no TS enums — roles are strin
 Three rings around the feature folders:
 
 - **`app/`** — the shell: the single route tree, four layout shells, provider wiring, and the role home.
-- **`shared/`** — everything features would otherwise duplicate: the axios client, the auth store, the auth/role guards, the UI kit, the error mapper, and theming.
+- **`shared/`** — everything features would otherwise duplicate: the axios client, the auth store, the auth/role guards, the UI kit, the error mapper, the display formatters (`lib/format.ts` — EGP money, human dates, and user-facing labels for API enums), the dish-photo picker, and theming.
 - **`features/<name>/`** — one folder per domain (auth, discovery, carts, menus, orders, my-restaurant, restaurant-applications, restaurant-orders, admin). Each follows the same shape:
 
 ```
@@ -32,7 +32,7 @@ features/orders/
 
 `app/router.tsx` builds one tree from four "shells," each a layout wrapping its pages:
 
-- **Auth** (public, split-screen) — login, register, forgot & reset password.
+- **Auth** (public, split-screen) — login, register, verify-email (the emailed 6-digit code, with resend), forgot & reset password. Registration no longer signs the user in: a successful sign-up swaps the page to a "check your email" confirmation that deep-links to the verify page with the address prefilled.
 - **Customer marketplace** — public discovery (`restaurants`, details), plus a nested authenticated block with profile, cart, checkout, orders, and apply.
 - **Restaurant owner** — dashboard, my-restaurant, menu, owner orders; wrapped in a Restaurant-role guard.
 - **Admin** — dashboard, applications, restaurants, orders, accounts, payments; wrapped in an Administrator-role guard.
@@ -63,7 +63,7 @@ The kit in `shared/components/ui/` is shadcn-style, built on `@base-ui/react` + 
 
 | Who | Paths |
 |---|---|
-| Public | login, register, forgot/reset password · `restaurants` list + details |
+| Public | login, register, verify-email, forgot/reset password · `restaurants` list + details |
 | Customer (auth req.) | `profile`, `cart`, `checkout`, `orders` (+details), `restaurants/apply`, `restaurants/my-applications` |
 | Owner (Restaurant) | `restaurant/dashboard`, `restaurants/me`, `menus`, `restaurant/orders` (+details) |
 | Admin (Administrator) | `admin/` dashboard, restaurant-applications, restaurants, orders (+details), accounts, payments |

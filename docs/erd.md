@@ -57,7 +57,7 @@ erDiagram
     OrderStatusHistory { Guid Id PK, Guid OrderId FK, Guid ChangedByUserId FK, OrderStatus Status, string Reason }
     Payment    { Guid Id PK, Guid OrderId FK, decimal Amount, PaymentStatus Status }
     Transaction { Guid Id PK, Guid OrderId FK, Guid PaymentId FK, Guid RestaurantId FK, TransactionType Type, decimal Amount }
-    EmailOtp { Guid Id PK, Guid UserId FK, string CodeHash, DateTime ExpiresAt }
+    EmailOtp { Guid Id PK, Guid UserId FK, OtpPurpose Purpose, string CodeHash, DateTime ExpiresAt, DateTime UsedAt }
     RefreshToken { Guid Id PK, Guid UserId FK, string Token, DateTime ExpiresAt }
     Restaurant { Guid Id PK, Guid OwnerId FK, string Name, RestaurantStatus Status, bool IsAcceptingOrders }
     RestaurantApplication { Guid Id PK, Guid ApplicantId FK, Guid RestaurantId FK, Guid ReviewedByUserId FK, string RestaurantName, RestaurantStatus Status }
@@ -97,7 +97,7 @@ erDiagram
 **Auth & security**
 
 - **RefreshToken** — a user's single-use refresh token: `Token` (must be unique), `ExpiresAt`, and `RevokedAt` when rotated or logged out.
-- **EmailOtp** — the password-reset code, stored only as a `CodeHash`, with `ExpiresAt` and a `UsedAt` once consumed.
+- **EmailOtp** — the one-time email code, stored only as a `CodeHash`, with a `Purpose` (VerifyEmail for sign-up confirmation or ResetPassword for account recovery), `ExpiresAt`, and a `UsedAt` once consumed; requesting a fresh code marks any active ones used, so only the newest code works.
 - **(Identity infrastructure)** — five standard tables (`AspNetUserRoles`, `AspNetUserClaims`, `AspNetRoleClaims`, `AspNetUserLogins`, `AspNetUserTokens`), all with cascade links back to AppUser/AppRole. They're managed by Identity.
 
 ## 4. Relationships and how deletes behave

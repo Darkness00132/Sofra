@@ -1,7 +1,7 @@
 # Sofra — Product Requirements Document (PRD)
 
-**Version:** 3.0 — updated 2026-11-24: absorbs and supersedes `docs/SRS.md` (now deleted); all functional requirements, business rules, order lifecycle and non-functional requirements live here
-**Related documents:** `docs/backend-architecture.md`, `docs/frontend-architecture.md`, `docs/erd.md` (database model), `docs/API.md` (endpoint reference)
+**Version:** 3.1 — updated 2026-11-29: the auth requirements are aligned with the implemented flow (no auto-sign-in; emailed one-time codes for verification and recovery); `docs/SRS.md` is restored as a separate system-level specification alongside this product document
+**Related documents:** `docs/SRS.md` (system requirements), `docs/backend-architecture.md`, `docs/frontend-architecture.md`, `docs/erd.md` (database model), `docs/API.md` (endpoint reference)
 
 ## 1. Product Overview
 
@@ -121,11 +121,11 @@ Delivery orders carry an additional, independent delivery status (**Collected �
 
 ### 9.1 Account Management
 
-- **FR-01:** Users can register (email, name, password); registration signs the user in and returns an email confirmation token.
-- **FR-02:** Registered users can sign in and sign out; sign-in requires a confirmed email and issues an access token plus a refresh token.
-- **FR-03:** Users can update permitted profile information (name, profile picture).
+- **FR-01:** Users can register with an email and password; registration emails a one-time 6-digit verification code (a fresh code can be re-requested) and does **not** sign the user in — the account is activated by confirming the email.
+- **FR-02:** Registered users can sign in and sign out; sign-in requires a verified email and issues an access token plus a refresh token.
+- **FR-03:** Users can update permitted profile information (phone number).
 - **FR-04:** Protected operations are restricted to authenticated and authorized users (role claims: Customer, Restaurant Owner, Administrator).
-- **FR-05:** Users can recover account access via OTP-based password reset (email link, single-use code).
+- **FR-05:** Users can recover account access via an emailed one-time 6-digit reset code (single-use, expires).
 
 ### 9.2 Restaurant Discovery
 
