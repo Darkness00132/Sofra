@@ -1,6 +1,5 @@
 namespace Sofra.Application.Features.Restaurants.Dtos;
 
-/// <summary>The signed-in owner's own restaurant.</summary>
 public record MyRestaurantResponse(
     Guid Id,
     string Name,
@@ -10,3 +9,5 @@ public record MyRestaurantResponse(
     string Status,
     bool AcceptingOrders,
     string? ImageUrl);
+
+
