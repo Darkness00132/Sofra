@@ -39,8 +39,11 @@ public class Order : Entity
     public DateTime? CompletedAt { get; private set; }
 
     public ICollection<OrderItem> OrderItems { get; private set; } = [];
+
     public ICollection<OrderStatusHistory> StatusHistory { get; private set; } = [];
+
     public ICollection<Payment> Payments { get; private set; } = [];
+
     public ICollection<Transaction> Transactions { get; private set; } = [];
 
     private Order() { }
@@ -55,19 +58,25 @@ public class Order : Entity
         if (fulfilmentType == FulfilmentType.Delivery && string.IsNullOrWhiteSpace(deliveryAddress))
             throw new DomainException("Delivery address is required for delivery orders.");
 
-        return new Order
+        var order = new Order
         {
+            Id = Guid.NewGuid(),
             CustomerId = customerId,
             RestaurantId = restaurantId,
             FulfilmentType = fulfilmentType,
             PaymentMethod = paymentMethod,
             Status = OrderStatus.Pending,
-            DeliveryStatus = fulfilmentType == FulfilmentType.Delivery
-                ? DeliveryStatus.Pending
-                : DeliveryStatus.NotApplicable,
+            DeliveryStatus =
+                fulfilmentType == FulfilmentType.Delivery
+                    ? DeliveryStatus.Pending
+                    : DeliveryStatus.NotApplicable,
             DeliveryAddress = deliveryAddress,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TimeProvider.System.GetUtcNow().UtcDateTime,
         };
+
+        order.AddStatusHistory(customerId);
+
+        return order;
     }
 
     public OrderItem AddItem(Guid foodItemId, int quantity, decimal unitPrice)
@@ -75,7 +84,9 @@ public class Order : Entity
         EnsureStatusIsPending("add items to");
 
         var item = OrderItem.Create(Id, foodItemId, quantity, unitPrice);
+
         OrderItems.Add(item);
+
         return item;
     }
 
@@ -84,11 +95,14 @@ public class Order : Entity
         EnsureStatusIsPending("remove items from");
 
         var item = OrderItems.FirstOrDefault(i => i.Id == orderItemId);
+
         if (item is null)
             throw new DomainException("Order item was not found on this order.");
 
         OrderItems.Remove(item);
     }
+
+    public decimal CalculateSubtotal() => OrderItems.Sum(i => i.LineTotal);
 
     public void SetTotals(decimal tax, decimal deliveryFee, decimal discount)
     {
@@ -100,14 +114,19 @@ public class Order : Entity
         if (tax < 0 || deliveryFee < 0 || discount < 0)
             throw new DomainException("Order totals cannot be negative.");
 
-        var subtotal = OrderItems.Sum(i => i.LineTotal);
+        var subtotal = CalculateSubtotal();
+
         if (discount > subtotal + tax + deliveryFee)
             throw new DomainException("Discount cannot exceed the order amount.");
 
         Subtotal = subtotal;
+
         Tax = tax;
+
         DeliveryFee = deliveryFee;
+
         Discount = discount;
+
         Total = subtotal + tax + deliveryFee - discount;
     }
 
@@ -117,24 +136,29 @@ public class Order : Entity
             throw new DomainException($"Order can only be accepted from Pending, not {Status}.");
 
         Status = OrderStatus.Accepted;
+
         AddStatusHistory(changedBy);
     }
 
     public void StartPreparing(Guid changedBy)
     {
         if (Status != OrderStatus.Accepted)
-            throw new DomainException($"Order can only start preparing from Accepted, not {Status}.");
+            throw new DomainException(
+                $"Order can only start preparing from Accepted, not {Status}.");
 
         Status = OrderStatus.Preparing;
+
         AddStatusHistory(changedBy);
     }
 
     public void MarkReady(Guid changedBy)
     {
         if (Status != OrderStatus.Preparing)
-            throw new DomainException($"Order can only be marked ready from Preparing, not {Status}.");
+            throw new DomainException(
+                $"Order can only be marked ready from Preparing, not {Status}.");
 
         Status = OrderStatus.Ready;
+
         if (FulfilmentType == FulfilmentType.Delivery)
             DeliveryStatus = DeliveryStatus.Collected;
 
@@ -147,7 +171,9 @@ public class Order : Entity
             throw new DomainException($"Order can only be completed from Ready, not {Status}.");
 
         Status = OrderStatus.Completed;
-        CompletedAt = DateTime.UtcNow;
+
+        CompletedAt = TimeProvider.System.GetUtcNow().UtcDateTime;
+
         if (FulfilmentType == FulfilmentType.Delivery)
             DeliveryStatus = DeliveryStatus.Delivered;
 
@@ -160,6 +186,7 @@ public class Order : Entity
             throw new DomainException($"Order can only be rejected from Pending, not {Status}.");
 
         Status = OrderStatus.Rejected;
+
         AddStatusHistory(changedBy, reason);
     }
 
@@ -169,13 +196,15 @@ public class Order : Entity
             throw new DomainException($"Order in {Status} state cannot be cancelled.");
 
         Status = OrderStatus.Cancelled;
+
         AddStatusHistory(changedBy, note);
     }
 
     private void EnsureStatusIsPending(string operation)
     {
         if (Status != OrderStatus.Pending)
-            throw new DomainException($"Cannot {operation} an order that is no longer in Pending state.");
+            throw new DomainException(
+                $"Cannot {operation} an order that is no longer in Pending state.");
     }
 
     private void AddStatusHistory(Guid changedBy, string? reason = null)
@@ -183,3 +212,5 @@ public class Order : Entity
         StatusHistory.Add(OrderStatusHistory.Create(Id, Status, changedBy, reason));
     }
 }
+
+
