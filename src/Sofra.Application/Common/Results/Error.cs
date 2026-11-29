@@ -1,9 +1,6 @@
-﻿namespace Sofra.Application.Common.Results;
+namespace Sofra.Application.Common.Results;
 
-public record Error(
-    string Code,
-    string Description,
-    ErrorType Type)
+public record Error(string Code, string Description, ErrorType Type)
 {
     public static Error Validation(string code, string description) =>
         new(code, description, ErrorType.Validation);
@@ -26,3 +23,5 @@ public record Error(
     public static Error Internal(string code, string description) =>
         new(code, description, ErrorType.InternalFailure);
 }
+
+

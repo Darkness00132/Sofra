@@ -3,7 +3,8 @@ using Sofra.Domain.Enums;
 
 namespace Sofra.Application.Features.Restaurants.Admin.UpdateApplicationStatus;
 
-public sealed class UpdateApplicationStatusCommandValidator : AbstractValidator<UpdateApplicationStatusCommand>
+public sealed class UpdateApplicationStatusCommandValidator
+    : AbstractValidator<UpdateApplicationStatusCommand>
 {
     public UpdateApplicationStatusCommandValidator()
     {
@@ -12,7 +13,10 @@ public sealed class UpdateApplicationStatusCommandValidator : AbstractValidator<
             .WithMessage("Status must be Approved or Rejected.");
 
         RuleFor(x => x.Reason)
-            .NotEmpty().WithMessage("A rejection reason is required.")
+            .NotEmpty()
+            .WithMessage("A rejection reason is required.")
             .When(x => x.Status == RestaurantStatus.Rejected);
     }
 }
+
+

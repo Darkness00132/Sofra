@@ -7,10 +7,10 @@ public sealed class CancelOrderCommandValidator : AbstractValidator<CancelOrderC
 {
     public CancelOrderCommandValidator()
     {
-        RuleFor(x => x.OrderId)
-            .NotEmpty().WithMessage("Order id is required.");
+        RuleFor(x => x.OrderId).NotEmpty().WithMessage("Order id is required.");
 
-        RuleFor(x => x.Reason)
-            .IsInEnum().WithMessage("Cancellation reason is not valid.");
+        RuleFor(x => x.Reason).IsInEnum().WithMessage("Cancellation reason is not valid.");
     }
 }
+
+

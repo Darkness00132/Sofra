@@ -6,11 +6,14 @@ using Sofra.Application.Features.Restaurants.Dtos;
 
 namespace Sofra.Application.Features.Restaurants.Admin.ListApplications;
 
-public class ListApplicationsQueryHandler(IRestaurantApplicationRepository applications)
-    : IRequestHandler<ListApplicationsQuery, Result<PagedResult<ApplicationResponse>>>
+public class ListApplicationsQueryHandler(IRestaurantApplicationRepository applications) : IRequestHandler<ListApplicationsQuery, Result<PagedResult<ApplicationResponse>>>
 {
-    public async Task<Result<PagedResult<ApplicationResponse>>> Handle(ListApplicationsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<ApplicationResponse>>> Handle(
+        ListApplicationsQuery request,
+        CancellationToken cancellationToken)
     {
-        return await applications.ListAsync(request.Filter, cancellationToken);
+        return await applications.ListAsync(request.Filter, request.Pagination, cancellationToken);
     }
 }
+
+

@@ -4,13 +4,12 @@ using Sofra.Application.Common.Validation;
 
 namespace Sofra.Application.Features.Restaurants.UploadRestaurantImage;
 
-/// <summary>Enforces the shared picture business rules (<see cref="ImageUploadRules"/>) for restaurant pictures.</summary>
-public sealed class UploadRestaurantImageCommandValidator : AbstractValidator<UploadRestaurantImageCommand>
+public sealed class UploadRestaurantImageCommandValidator
+    : AbstractValidator<UploadRestaurantImageCommand>
 {
     public UploadRestaurantImageCommandValidator()
     {
-        RuleFor(x => x.Image)
-            .NotNull().WithMessage("Image file is required.");
+        RuleFor(x => x.Image).NotNull().WithMessage("Image file is required.");
 
         RuleFor(x => x.Image)
             .Must(image => image is not null && image.Length > 0)
@@ -28,8 +27,12 @@ public sealed class UploadRestaurantImageCommandValidator : AbstractValidator<Up
             .When(x => x.Image is not null);
 
         RuleFor(x => x.Image)
-            .Must(image => image is not null && ImageUploadRules.AllowedContentTypes.Contains(image.ContentType))
+            .Must(image =>
+                image is not null
+                && ImageUploadRules.AllowedContentTypes.Contains(image.ContentType))
             .WithMessage("The file is not an accepted image type.")
             .When(x => x.Image is not null);
     }
 }
+
+

@@ -3,7 +3,8 @@ using Sofra.Domain.Enums;
 
 namespace Sofra.Application.Features.Restaurants.Admin.UpdateRestaurantStatus;
 
-public sealed class UpdateRestaurantStatusCommandValidator : AbstractValidator<UpdateRestaurantStatusCommand>
+public sealed class UpdateRestaurantStatusCommandValidator
+    : AbstractValidator<UpdateRestaurantStatusCommand>
 {
     public UpdateRestaurantStatusCommandValidator()
     {
@@ -12,3 +13,5 @@ public sealed class UpdateRestaurantStatusCommandValidator : AbstractValidator<U
             .WithMessage("Status must be Suspended or Approved.");
     }
 }
+
+

@@ -1,6 +1,5 @@
 namespace Sofra.Application.Features.Orders.Dtos;
 
-/// <summary>The placed order as returned right after checkout (FR-30).</summary>
 public record PlaceOrderResponse(
     Guid Id,
     string Status,
@@ -12,3 +11,5 @@ public record PlaceOrderResponse(
     decimal Total,
     string? DeliveryAddress,
     DateTime CreatedAt);
+
+

@@ -8,19 +8,22 @@ namespace Sofra.Application.Features.Menus.GetMyMenu;
 
 public class GetMyMenuQueryHandler(
     ICurrentUser currentUser,
-    IRestaurantOwnershipGuard ownershipGuard,
+    IRepository<Restaurant> restaurants,
     IMenuRepository menus) : IRequestHandler<GetMyMenuQuery, Result<MyMenuResponse>>
 {
-    public async Task<Result<MyMenuResponse>> Handle(GetMyMenuQuery request, CancellationToken cancellationToken)
+    public async Task<Result<MyMenuResponse>> Handle(
+        GetMyMenuQuery request,
+        CancellationToken cancellationToken)
     {
         var userId = currentUser.GetUserId();
 
-        var restaurantResult = await ownershipGuard.GetOwnedRestaurantAsync(userId, cancellationToken);
-        if (restaurantResult.IsFailure)
-            return Result<MyMenuResponse>.Failure(restaurantResult.Error!);
+        var restaurant = await restaurants.FirstOrDefaultAsync(r => r.OwnerId == userId, cancellationToken);
 
-        var restaurant = restaurantResult.Response!;
+        if (restaurant is null)
+            return Result<MyMenuResponse>.Failure(
+                Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
 
-        return Result<MyMenuResponse>.Success(await menus.GetMyMenuAsync(restaurant.Id, cancellationToken));
+        return Result<MyMenuResponse>.Success(
+            await menus.GetMyMenuAsync(restaurant.Id, cancellationToken));
     }
 }

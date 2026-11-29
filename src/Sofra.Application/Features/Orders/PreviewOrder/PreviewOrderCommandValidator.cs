@@ -7,11 +7,13 @@ public sealed class PreviewOrderCommandValidator : AbstractValidator<PreviewOrde
 {
     public PreviewOrderCommandValidator()
     {
-        RuleFor(x => x.FulfilmentType)
-            .IsInEnum().WithMessage("Fulfilment type is not valid.");
+        RuleFor(x => x.FulfilmentType).IsInEnum().WithMessage("Fulfilment type is not valid.");
 
         RuleFor(x => x.DeliveryAddress)
-            .NotEmpty().WithMessage("Delivery address is required for delivery orders.")
+            .NotEmpty()
+            .WithMessage("Delivery address is required for delivery orders.")
             .When(x => x.FulfilmentType == FulfilmentType.Delivery);
     }
 }
+
+

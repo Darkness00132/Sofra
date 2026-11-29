@@ -10,27 +10,29 @@ namespace Sofra.Application.Features.Menus.UpdateMenuType;
 
 public class UpdateMenuTypeCommandHandler(
     ICurrentUser currentUser,
-    IRestaurantOwnershipGuard ownershipGuard,
+    IRepository<Restaurant> restaurants,
     IRepository<FoodType> menuTypes,
     IUnitOfWork unitOfWork) : IRequestHandler<UpdateMenuTypeCommand, Result<MenuTypeResponse>>
 {
-    public async Task<Result<MenuTypeResponse>> Handle(UpdateMenuTypeCommand request, CancellationToken cancellationToken)
+    public async Task<Result<MenuTypeResponse>> Handle(
+        UpdateMenuTypeCommand request,
+        CancellationToken cancellationToken)
     {
         var userId = currentUser.GetUserId();
 
-        var restaurantResult = await ownershipGuard.GetOwnedRestaurantAsync(userId, cancellationToken);
-        if (restaurantResult.IsFailure)
-            return Result<MenuTypeResponse>.Failure(restaurantResult.Error!);
+        var restaurant = await restaurants.FirstOrDefaultAsync(r => r.OwnerId == userId, cancellationToken);
 
-        var restaurant = restaurantResult.Response!;
+        if (restaurant is null)
+            return Result<MenuTypeResponse>.Failure(
+                Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
 
         var menuType = await menuTypes.FirstOrDefaultAsync(
             t => t.Id == request.MenuTypeId && t.RestaurantId == restaurant.Id,
             cancellationToken);
+
         if (menuType is null)
-            return Result<MenuTypeResponse>.Failure(Error.NotFound(
-                "MENU_TYPE_NOT_FOUND",
-                "The menu type was not found on your menu."));
+            return Result<MenuTypeResponse>.Failure(
+                Error.NotFound("MENU_TYPE_NOT_FOUND", "The menu type was not found on your menu."));
 
         try
         {
@@ -38,11 +40,14 @@ public class UpdateMenuTypeCommandHandler(
         }
         catch (DomainException ex)
         {
-            return Result<MenuTypeResponse>.Failure(Error.BusinessRule("MENU_TYPE_INFO_INVALID", ex.Message));
+            return Result<MenuTypeResponse>.Failure(
+                Error.BusinessRule("MENU_TYPE_INFO_INVALID", ex.Message));
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return menuType.Adapt<MenuTypeResponse>();
+        var response = await menuTypes.ProjectToAsync<MenuTypeResponse>(t => t.Id == menuType.Id, cancellationToken);
+
+        return response!;
     }
 }

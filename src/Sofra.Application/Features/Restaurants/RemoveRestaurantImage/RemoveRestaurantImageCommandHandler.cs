@@ -9,32 +9,36 @@ namespace Sofra.Application.Features.Restaurants.RemoveRestaurantImage;
 
 public class RemoveRestaurantImageCommandHandler(
     ICurrentUser currentUser,
-    IRestaurantOwnershipGuard ownershipGuard,
+    IRepository<Restaurant> restaurants,
     IFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<RemoveRestaurantImageCommand, Result<MyRestaurantResponse>>
 {
-    public async Task<Result<MyRestaurantResponse>> Handle(RemoveRestaurantImageCommand request, CancellationToken cancellationToken)
+    public async Task<Result<MyRestaurantResponse>> Handle(
+        RemoveRestaurantImageCommand request,
+        CancellationToken cancellationToken)
     {
         var userId = currentUser.GetUserId();
 
-        var restaurantResult = await ownershipGuard.GetOwnedRestaurantAsync(userId, cancellationToken);
-        if (restaurantResult.IsFailure)
-            return Result<MyRestaurantResponse>.Failure(restaurantResult.Error!);
+        var restaurant = await restaurants.FirstOrDefaultAsync(r => r.OwnerId == userId, cancellationToken);
 
-        var restaurant = restaurantResult.Response!;
+        if (restaurant is null)
+            return Result<MyRestaurantResponse>.Failure(
+                Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
 
         if (restaurant.ImagePublicId is null)
-            return Result<MyRestaurantResponse>.Failure(Error.BusinessRule(
-                "RESTAURANT_IMAGE_NOT_FOUND",
-                "The restaurant has no picture."));
+            return Result<MyRestaurantResponse>.Failure(
+                Error.BusinessRule("RESTAURANT_IMAGE_NOT_FOUND", "The restaurant has no picture."));
 
         var removedImagePublicId = restaurant.ImagePublicId;
 
         restaurant.ClearImage();
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await fileStorage.DeleteAsync(removedImagePublicId, cancellationToken);
 
-        return restaurant.Adapt<MyRestaurantResponse>();
+        var response = await restaurants.ProjectToAsync<MyRestaurantResponse>(r => r.Id == restaurant.Id, cancellationToken);
+
+        return response!;
     }
 }

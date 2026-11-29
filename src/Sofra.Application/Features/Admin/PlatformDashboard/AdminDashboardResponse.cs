@@ -1,6 +1,5 @@
 namespace Sofra.Application.Features.Admin.PlatformDashboard;
 
-/// <summary>Platform-wide overview for the administrator dashboard.</summary>
 public record AdminDashboardResponse(
     int TotalRestaurants,
     int ApprovedRestaurants,
@@ -10,3 +9,5 @@ public record AdminDashboardResponse(
     int TotalOrders,
     int PendingOrders,
     decimal TotalRevenue);
+
+

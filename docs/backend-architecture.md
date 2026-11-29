@@ -14,7 +14,7 @@ Related: [frontend-architecture](frontend-architecture.md) · [erd](erd.md) · [
 
 | Project | What it is | Depends on |
 |---|---|---|
-| **Sofra.Domain** | entities, enums, exceptions — the pure business model | nothing |
+| **Sofra.Domain** | entities, enums, exceptions, domain services (`Services/` — e.g. `OrderPricing`) — the pure business model | nothing |
 | **Sofra.Application** | CQRS feature slices: commands/queries, handlers, validation, mapping | Domain |
 | **Sofra.Infrastructure** | EF Core + SQL Server, Identity, JWT, email, image storage | Application, Domain |
 | **Sofra.Api** | the versioned HTTP edge — controllers, docs, error envelope | Application, Infrastructure |
@@ -25,7 +25,7 @@ The Domain is the heart of the system. Every entity is **rich**: a private param
 
 **Base types.** `Entity` is just a `Guid Id`. `AuditableEntity : Entity` adds `CreatedAt`, `LastModifiedAt?`, `ModifiedBy?` — `ModifiedBy` is a bare Guid column, **not a foreign key** (informational only). Only four aggregates are audited — `FoodCategory`, `FoodType`, `FoodItem`, `Restaurant` — and those columns are stamped by an interceptor in Infrastructure (§4.5), so they're meaningless outside the persistence boundary. The rest (`Order`, `Cart`, `Payment`, …) are plain `Entity` and stamp their own `CreatedAt` in their factories.
 
-**Entities.** Sixteen, covering users/roles (ASP.NET Identity, Guid keys), the restaurant → food type → food item menu chain, ordering (`Order`, `OrderItem`, and `OrderStatusHistory` which records every state change), plus `Cart`, `Payment` and the `Transaction` ledger, `RefreshToken`, and `PasswordResetOtp`. Every field, type, and foreign key is catalogued in [erd.md](erd.md).
+**Entities.** Sixteen, covering users/roles (ASP.NET Identity, Guid keys), the restaurant → food type → food item menu chain, ordering (`Order`, `OrderItem`, and `OrderStatusHistory` which records every state change), plus `Cart`, `Payment` and the `Transaction` ledger, `RefreshToken`, and `EmailOtp`. Every field, type, and foreign key is catalogued in [erd.md](erd.md).
 
 **Building and changing.** Every object is built with `Create(...)` (or `FromApprovedApplication` for a restaurant born from a review) and changed through intent-named mutators — `MakeAvailable`, `Suspend`, `Accept`, `Cancel`. `Order` is a real state machine: `Accept → StartPreparing → MarkReady → Complete`, alongside `Reject` and `Cancel`; each transition appends an `OrderStatusHistory` row. A cart holds one restaurant only — `AddItem` throws if you hand it an item from a different one.
 
@@ -37,7 +37,7 @@ The Domain is the heart of the system. Every entity is **rich**: a private param
 
 **The result contract.** Handlers never return raw DTOs — they return `Result` or `Result<T>`: either a `Response` or an `Error`. An `Error` is a SCREAMING_SNAKE code (e.g. `RESTAURANT_NOT_FOUND`), a description, and a type (`Validation`, `NotFound`, `Conflict`, `BusinessRule`, …). Controllers just check `IsFailure` and turn it into HTTP.
 
-**Shared contracts** (`Common/Interfaces/`): a minimal `IRepository<T>` (with SQL-side paging), `IUnitOfWork` (save/transaction), `ICurrentUser` (who's calling — declared here, implemented in Api), the outbound ports for email/token/file-storage, `IRestaurantOwnershipGuard` (lets every owner-side handler resolve "my own restaurant" or a clean 404), one named repository interface per aggregate (12 total), plus pagination types, role constants, and the shared image-upload rules. Every request also passes a MediatR **open behavior** that runs its FluentValidation validators and turns field errors into a 400.
+**Shared contracts** (`Common/Interfaces/`): a minimal `IRepository<T>` (with SQL-side paging and single-row projection), `IUnitOfWork` (save/transaction), `ICurrentUser` (who's calling — declared here, implemented in Api), the outbound ports for email/token/file-storage, one named repository interface per aggregate (12 total), plus pagination types, role constants, and the shared image-upload rules. Every request also passes a MediatR **open behavior** that runs its FluentValidation validators and turns field errors into a 400.
 
 **Feature layout** is one folder per action — `Features/<Area>/<Action>/` with the command- or query-record, its handler, and its validator, plus shared `Dtos/` and `Mapping/` at the area level. The areas:
 
@@ -52,13 +52,13 @@ The Domain is the heart of the system. Every entity is **rich**: a private param
 | Restaurants | 13 | owner apply/update/storefront/image + admin review & status |
 | Admin | 6 | platform-wide accounts, orders, payments, dashboard, lock |
 
-Conventions: reads and writes are separate records even when they share a handler; every list takes a filter record and returns a paged result; owner-side handlers start by asserting ownership. One `IRegister` mapping per area drives both the SQL projection (read) and in-memory `Adapt` (write) — see §4.4.
+Conventions: reads and writes are separate records even when they share a handler; every list takes a filter record and returns a paged result; owner-side handlers start by resolving their restaurant straight off the generic repository (`FirstOrDefaultAsync(r => r.OwnerId == userId)` → clean 404). One `IRegister` mapping per area drives every response — reads and post-mutation responses are both SQL projections, never in-memory entity mapping — see §4.
 
 ## 4. Sofra.Infrastructure — persistence and the outside world
 
 **Context.** `SofraDbContext : IdentityDbContext<AppUser, AppRole, Guid>` — the four domain `DbSet`s plus Identity's. A global convention converts every enum to `nvarchar(32)`. Relations live in fourteen `IEntityTypeConfiguration`s: money is `decimal(18,2)` everywhere, unique indexes where needed (FoodCategory.Name, RefreshToken.Token), and delete behaviors chosen deliberately (Cascade for owned children, SetNull for optional links, **Restrict** to protect price snapshots and block double cascades) — full list in [erd.md §4](erd.md).
 
-**Repositories push projection into SQL.** Instead of loading whole graphs and reshaping in memory, reads use Mapster.EFCore's `ProjectToType<TDto>` to materialize exactly the DTO shape the API needs, in SQL. The same `IRegister` configs in Application drive both the SQL projection on the read path and the in-memory `Adapt` on the write path — one config, two uses, which is what replaced all the earlier hand-written response mappers. Each aggregate has a dedicated repository (the order repo, for example, does the projected detail read, three paged summary lists, and the dashboard's single-round-trip aggregates; the cart repo keeps one full-graph read because its handler mutates the domain object). Filter clauses live in per-area `QueryableExtensions`.
+**Repositories push projection into SQL.** Instead of loading whole graphs and reshaping in memory, every response is materialized by Mapster.EFCore's `ProjectToType<TDto>` in SQL — including the ones after mutations, where the handler saves the domain object and then re-reads the saved row through the same projection. One `IRegister` config per area drives all of it, which is what replaced the earlier hand-written response mappers. Each aggregate has a dedicated repository (the order repo, for example, does the projected detail read, three paged summary lists, and the dashboard's single-round-trip aggregates; the cart repo keeps one full-graph read because its handler mutates the domain object). Filter clauses live in per-area `QueryableExtensions`.
 
 **Auditing.** A `SaveChangesInterceptor` stamps `CreatedAt`/`LastModifiedAt` (from an injected `TimeProvider`) and `ModifiedBy` (the current user's claim from `HttpContext`) on the audited entities.
 

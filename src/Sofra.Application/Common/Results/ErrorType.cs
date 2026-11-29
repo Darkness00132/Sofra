@@ -1,4 +1,4 @@
-﻿namespace Sofra.Application.Common.Results;
+namespace Sofra.Application.Common.Results;
 
 public enum ErrorType
 {
@@ -8,5 +8,7 @@ public enum ErrorType
     Unauthorized,
     Forbidden,
     BusinessRule,
-    InternalFailure
+    InternalFailure,
 }
+
+

@@ -1,6 +1,5 @@
 namespace Sofra.Application.Features.Orders.Dtos;
 
-/// <summary>Full details of one order — items, totals, payment, delivery and status history.</summary>
 public record OrderDetailsResponse(
     Guid Id,
     Guid CustomerId,
@@ -21,3 +20,5 @@ public record OrderDetailsResponse(
     DateTime? CompletedAt,
     IReadOnlyList<OrderItemResponse> Items,
     IReadOnlyList<OrderStatusHistoryResponse> StatusHistory);
+
+

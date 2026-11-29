@@ -9,9 +9,23 @@ namespace Sofra.Infrastructure.Repositories;
 
 public class CartRepository(SofraDbContext context) : Repository<Cart>(context), ICartRepository
 {
-    public Task<Cart?> FindForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        Context.Carts.Include(c => c.CartItems).ThenInclude(i => i.FoodItem).FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
+    public Task<Cart?> FindForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+   =>
+        Context
+            .Carts.Include(c => c.CartItems)
+                .ThenInclude(i => i.FoodItem)
+            .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
 
-    public async Task<CartResponse?> GetForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        await Context.Carts.Where(c => c.UserId == userId).ProjectToType<CartResponse>(TypeAdapterConfig.GlobalSettings).FirstOrDefaultAsync(cancellationToken);
+    public async Task<CartResponse?> GetForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+   =>
+        await Context
+            .Carts.Where(c => c.UserId == userId)
+            .ProjectToType<CartResponse>(TypeAdapterConfig.GlobalSettings)
+            .FirstOrDefaultAsync(cancellationToken);
 }
+
+

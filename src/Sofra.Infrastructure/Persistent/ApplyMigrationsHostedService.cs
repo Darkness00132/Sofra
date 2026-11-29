@@ -16,3 +16,5 @@ public class ApplyMigrationsHostedService(IServiceScopeFactory scopeFactory) : I
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
+
+

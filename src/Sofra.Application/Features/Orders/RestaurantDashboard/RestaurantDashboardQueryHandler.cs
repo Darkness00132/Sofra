@@ -7,18 +7,20 @@ namespace Sofra.Application.Features.Orders.RestaurantDashboard;
 
 public class RestaurantDashboardQueryHandler(
     ICurrentUser currentUser,
-    IRestaurantOwnershipGuard ownershipGuard,
+    IRepository<Restaurant> restaurants,
     IOrderRepository orders) : IRequestHandler<RestaurantDashboardQuery, Result<OwnerDashboardResponse>>
 {
-    public async Task<Result<OwnerDashboardResponse>> Handle(RestaurantDashboardQuery request, CancellationToken cancellationToken)
+    public async Task<Result<OwnerDashboardResponse>> Handle(
+        RestaurantDashboardQuery request,
+        CancellationToken cancellationToken)
     {
         var userId = currentUser.GetUserId();
 
-        var restaurantResult = await ownershipGuard.GetOwnedRestaurantAsync(userId, cancellationToken);
-        if (restaurantResult.IsFailure)
-            return Result<OwnerDashboardResponse>.Failure(restaurantResult.Error!);
+        var restaurant = await restaurants.FirstOrDefaultAsync(r => r.OwnerId == userId, cancellationToken);
 
-        var restaurant = restaurantResult.Response!;
+        if (restaurant is null)
+            return Result<OwnerDashboardResponse>.Failure(
+                Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
 
         var summary = await orders.GetRestaurantSalesSummaryAsync(restaurant.Id, cancellationToken);
 

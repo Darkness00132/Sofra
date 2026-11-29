@@ -8,24 +8,26 @@ namespace Sofra.Application.Features.Orders.GetRestaurantOrder;
 
 public class GetRestaurantOrderQueryHandler(
     ICurrentUser currentUser,
-    IRestaurantOwnershipGuard ownershipGuard,
+    IRepository<Restaurant> restaurants,
     IOrderRepository orders) : IRequestHandler<GetRestaurantOrderQuery, Result<OrderDetailsResponse>>
 {
-    public async Task<Result<OrderDetailsResponse>> Handle(GetRestaurantOrderQuery request, CancellationToken cancellationToken)
+    public async Task<Result<OrderDetailsResponse>> Handle(
+        GetRestaurantOrderQuery request,
+        CancellationToken cancellationToken)
     {
         var userId = currentUser.GetUserId();
 
-        var restaurantResult = await ownershipGuard.GetOwnedRestaurantAsync(userId, cancellationToken);
-        if (restaurantResult.IsFailure)
-            return Result<OrderDetailsResponse>.Failure(restaurantResult.Error!);
+        var restaurant = await restaurants.FirstOrDefaultAsync(r => r.OwnerId == userId, cancellationToken);
 
-        var restaurant = restaurantResult.Response!;
+        if (restaurant is null)
+            return Result<OrderDetailsResponse>.Failure(
+                Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
 
         var order = await orders.GetDetailsAsync(request.OrderId, cancellationToken);
+
         if (order is null || order.RestaurantId != restaurant.Id)
-            return Result<OrderDetailsResponse>.Failure(Error.NotFound(
-                "ORDER_NOT_FOUND",
-                "The order was not found."));
+            return Result<OrderDetailsResponse>.Failure(
+                Error.NotFound("ORDER_NOT_FOUND", "The order was not found."));
 
         return order;
     }

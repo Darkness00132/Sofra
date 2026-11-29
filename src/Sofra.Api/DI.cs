@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Scalar.AspNetCore;
@@ -15,23 +15,21 @@ public static class DI
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddControllers()
+        services
+            .AddControllers()
             .AddJsonOptions(options =>
             {
-                // the API contract speaks enums as strings everywhere (DB stores them as strings too)
                 options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-                // EF Core reads datetime2 back as DateTimeKind.Unspecified, which would
-                // serialize without the UTC marker; the frontend contract requires "…Z"
+
                 options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
             });
 
-        // malformed JSON / binding failures must use the same envelope as every other failure
         services.Configure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = context =>
             {
-                var errors = context.ModelState
-                    .Where(e => e.Value is { Errors.Count: > 0 })
+                var errors = context
+                    .ModelState.Where(e => e.Value is { Errors.Count: > 0 })
                     .ToDictionary(
                         e => e.Key,
                         e => e.Value!.Errors.Select(err => err.ErrorMessage).ToArray());
@@ -44,7 +42,10 @@ public static class DI
                     "One or more validation errors occurred.",
                     errors);
 
-                return new ObjectResult(problemDetails) { StatusCode = StatusCodes.Status400BadRequest };
+                return new ObjectResult(problemDetails)
+                {
+                    StatusCode = StatusCodes.Status400BadRequest,
+                };
             };
         });
 
@@ -54,13 +55,16 @@ public static class DI
             .AddApiVersioning(options =>
             {
                 options.DefaultApiVersion = new ApiVersion(1, 0);
+
                 options.ApiVersionReader = new UrlSegmentApiVersionReader();
+
                 options.ReportApiVersions = true;
             })
             .AddMvc()
             .AddApiExplorer(options =>
             {
                 options.GroupNameFormat = "'v'VVV";
+
                 options.SubstituteApiVersionInUrl = true;
             })
             .AddOpenApi();
@@ -73,14 +77,11 @@ public static class DI
         if (!app.Environment.IsDevelopment())
             return app;
 
-        app.MapOpenApi()
-            .WithDocumentPerVersion();
+        app.MapOpenApi().WithDocumentPerVersion();
 
         app.MapScalarApiReference(options =>
         {
-            var versions = app.DescribeApiVersions()
-                .OrderByDescending(x => x.ApiVersion)
-                .ToList();
+            var versions = app.DescribeApiVersions().OrderByDescending(x => x.ApiVersion).ToList();
 
             for (var i = 0; i < versions.Count; i++)
             {
@@ -96,3 +97,5 @@ public static class DI
         return app;
     }
 }
+
+

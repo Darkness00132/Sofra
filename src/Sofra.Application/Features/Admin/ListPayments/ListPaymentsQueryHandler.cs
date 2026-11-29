@@ -5,12 +5,16 @@ using Sofra.Application.Common.Results;
 
 namespace Sofra.Application.Features.Admin.ListPayments;
 
-public class ListPaymentsQueryHandler(IPaymentRepository payments)
-    : IRequestHandler<ListPaymentsQuery, Result<PagedResult<PaymentResponse>>>
+public class ListPaymentsQueryHandler(IPaymentRepository payments) : IRequestHandler<ListPaymentsQuery, Result<PagedResult<PaymentResponse>>>
 {
-    public async Task<Result<PagedResult<PaymentResponse>>> Handle(ListPaymentsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<PaymentResponse>>> Handle(
+        ListPaymentsQuery request,
+        CancellationToken cancellationToken)
     {
-        var page = await payments.ListAsync(request.Filter, cancellationToken);
+        var page = await payments.ListAsync(request.Filter, request.Pagination, cancellationToken);
+
         return page;
     }
 }
+
+

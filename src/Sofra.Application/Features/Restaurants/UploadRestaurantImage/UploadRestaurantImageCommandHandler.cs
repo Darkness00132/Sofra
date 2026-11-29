@@ -9,30 +9,35 @@ namespace Sofra.Application.Features.Restaurants.UploadRestaurantImage;
 
 public class UploadRestaurantImageCommandHandler(
     ICurrentUser currentUser,
-    IRestaurantOwnershipGuard ownershipGuard,
+    IRepository<Restaurant> restaurants,
     IFileStorage fileStorage,
     IUnitOfWork unitOfWork) : IRequestHandler<UploadRestaurantImageCommand, Result<MyRestaurantResponse>>
 {
-    public async Task<Result<MyRestaurantResponse>> Handle(UploadRestaurantImageCommand request, CancellationToken cancellationToken)
+    public async Task<Result<MyRestaurantResponse>> Handle(
+        UploadRestaurantImageCommand request,
+        CancellationToken cancellationToken)
     {
         var userId = currentUser.GetUserId();
 
-        var restaurantResult = await ownershipGuard.GetOwnedRestaurantAsync(userId, cancellationToken);
-        if (restaurantResult.IsFailure)
-            return Result<MyRestaurantResponse>.Failure(restaurantResult.Error!);
+        var restaurant = await restaurants.FirstOrDefaultAsync(r => r.OwnerId == userId, cancellationToken);
 
-        var restaurant = restaurantResult.Response!;
+        if (restaurant is null)
+            return Result<MyRestaurantResponse>.Failure(
+                Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
 
         var previousImagePublicId = restaurant.ImagePublicId;
 
         var stored = await fileStorage.UploadAsync(request.Image, cancellationToken);
 
         restaurant.SetImage(stored.Url, stored.StorageId);
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (previousImagePublicId is not null)
             await fileStorage.DeleteAsync(previousImagePublicId, cancellationToken);
 
-        return restaurant.Adapt<MyRestaurantResponse>();
+        var response = await restaurants.ProjectToAsync<MyRestaurantResponse>(r => r.Id == restaurant.Id, cancellationToken);
+
+        return response!;
     }
 }

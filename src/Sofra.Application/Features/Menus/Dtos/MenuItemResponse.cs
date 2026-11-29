@@ -1,6 +1,5 @@
 namespace Sofra.Application.Features.Menus.Dtos;
 
-/// <summary>A food item on a menu.</summary>
 public record MenuItemResponse(
     Guid Id,
     string Name,
@@ -9,3 +8,5 @@ public record MenuItemResponse(
     string Availability,
     bool IsAvailable,
     string? ImageUrl);
+
+

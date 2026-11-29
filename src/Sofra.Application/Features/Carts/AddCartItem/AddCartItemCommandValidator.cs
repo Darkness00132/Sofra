@@ -6,10 +6,10 @@ public sealed class AddCartItemCommandValidator : AbstractValidator<AddCartItemC
 {
     public AddCartItemCommandValidator()
     {
-        RuleFor(x => x.FoodItemId)
-            .NotEmpty().WithMessage("Food item is required.");
+        RuleFor(x => x.FoodItemId).NotEmpty().WithMessage("Food item is required.");
 
-        RuleFor(x => x.Quantity)
-            .GreaterThan(0).WithMessage("Quantity must be greater than zero.");
+        RuleFor(x => x.Quantity).GreaterThan(0).WithMessage("Quantity must be greater than zero.");
     }
 }
+
+

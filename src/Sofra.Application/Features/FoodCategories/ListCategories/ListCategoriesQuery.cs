@@ -5,5 +5,6 @@ using Sofra.Application.Features.FoodCategories.Dtos;
 
 namespace Sofra.Application.Features.FoodCategories.ListCategories;
 
-/// <summary>Public catalog of platform food categories, used for discovery filters and menu setup.</summary>
-public record ListCategoriesQuery(FoodCategoryFilter Filter) : IRequest<Result<PagedResult<FoodCategoryResponse>>>;
+public record ListCategoriesQuery(FoodCategoryFilter Filter, PaginationRequest Pagination) : IRequest<Result<PagedResult<FoodCategoryResponse>>>;
+
+

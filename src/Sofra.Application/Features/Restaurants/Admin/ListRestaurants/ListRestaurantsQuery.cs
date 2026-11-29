@@ -5,5 +5,6 @@ using Sofra.Application.Features.Restaurants.Dtos;
 
 namespace Sofra.Application.Features.Restaurants.Admin.ListRestaurants;
 
-/// <summary>Administrator list of restaurants with filters and paging.</summary>
-public record ListRestaurantsQuery(RestaurantListFilter Filter) : IRequest<Result<PagedResult<RestaurantResponse>>>;
+public record ListRestaurantsQuery(RestaurantListFilter Filter, PaginationRequest Pagination) : IRequest<Result<PagedResult<RestaurantResponse>>>;
+
+

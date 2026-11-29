@@ -1,11 +1,10 @@
-﻿using MediatR;
 using FluentValidation;
+using MediatR;
 
 namespace Sofra.Application.Behaviours;
 
 internal sealed class ValidationBehavior<TRequest, TResponse>(
-    IEnumerable<IValidator<TRequest>> validators)
-    : IPipelineBehavior<TRequest, TResponse>
+    IEnumerable<IValidator<TRequest>> validators) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     public async Task<TResponse> Handle(
@@ -19,9 +18,7 @@ internal sealed class ValidationBehavior<TRequest, TResponse>(
 
         foreach (var validator in validators)
         {
-            var result = await validator.ValidateAsync(
-                context,
-                cancellationToken);
+            var result = await validator.ValidateAsync(context, cancellationToken);
 
             errors.AddRange(result.Errors);
         }
@@ -32,3 +29,5 @@ internal sealed class ValidationBehavior<TRequest, TResponse>(
         return await next(cancellationToken);
     }
 }
+
+

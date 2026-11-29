@@ -6,11 +6,14 @@ public sealed class UpdateCategoryCommandValidator : AbstractValidator<UpdateCat
 {
     public UpdateCategoryCommandValidator()
     {
-        RuleFor(x => x.CategoryId)
-            .NotEmpty().WithMessage("Category id is required.");
+        RuleFor(x => x.CategoryId).NotEmpty().WithMessage("Category id is required.");
 
         RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Category name is required.")
-            .MaximumLength(100).WithMessage("Category name must be at most 100 characters.");
+            .NotEmpty()
+            .WithMessage("Category name is required.")
+            .MaximumLength(100)
+            .WithMessage("Category name must be at most 100 characters.");
     }
 }
+
+

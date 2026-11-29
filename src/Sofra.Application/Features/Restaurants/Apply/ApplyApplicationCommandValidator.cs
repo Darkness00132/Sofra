@@ -7,16 +7,14 @@ public sealed class ApplyApplicationCommandValidator : AbstractValidator<ApplyAp
 {
     public ApplyApplicationCommandValidator()
     {
-        RuleFor(x => x.RestaurantName)
-            .NotEmpty().WithMessage("Restaurant name is required.");
+        RuleFor(x => x.RestaurantName).NotEmpty().WithMessage("Restaurant name is required.");
 
-        RuleFor(x => x.Address)
-            .NotEmpty().WithMessage("Address is required.");
+        RuleFor(x => x.Address).NotEmpty().WithMessage("Address is required.");
 
-        RuleFor(x => x.Phone)
-            .NotEmpty().WithMessage("Phone is required.");
+        RuleFor(x => x.Phone).NotEmpty().WithMessage("Phone is required.");
 
-        RuleFor(x => x.Description)
-            .NotEmpty().WithMessage("Description is required.");
+        RuleFor(x => x.Description).NotEmpty().WithMessage("Description is required.");
     }
 }
+
+

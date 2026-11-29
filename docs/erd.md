@@ -36,7 +36,7 @@ erDiagram
     Payment      |o--o{ Transaction          : ledger
     Restaurant   |o--o{ Transaction          : ledger
 
-    AppUser      ||--o{ PasswordResetOtp     : otp
+    AppUser      ||--o{ EmailOtp     : otp
     AppUser      ||--o{ RefreshToken         : refresh
     AppUser      ||--o{ Restaurant           : owns
     AppUser      ||--o{ RestaurantApplication : applies
@@ -57,7 +57,7 @@ erDiagram
     OrderStatusHistory { Guid Id PK, Guid OrderId FK, Guid ChangedByUserId FK, OrderStatus Status, string Reason }
     Payment    { Guid Id PK, Guid OrderId FK, decimal Amount, PaymentStatus Status }
     Transaction { Guid Id PK, Guid OrderId FK, Guid PaymentId FK, Guid RestaurantId FK, TransactionType Type, decimal Amount }
-    PasswordResetOtp { Guid Id PK, Guid UserId FK, string CodeHash, DateTime ExpiresAt }
+    EmailOtp { Guid Id PK, Guid UserId FK, string CodeHash, DateTime ExpiresAt }
     RefreshToken { Guid Id PK, Guid UserId FK, string Token, DateTime ExpiresAt }
     Restaurant { Guid Id PK, Guid OwnerId FK, string Name, RestaurantStatus Status, bool IsAcceptingOrders }
     RestaurantApplication { Guid Id PK, Guid ApplicantId FK, Guid RestaurantId FK, Guid ReviewedByUserId FK, string RestaurantName, RestaurantStatus Status }
@@ -97,7 +97,7 @@ erDiagram
 **Auth & security**
 
 - **RefreshToken** — a user's single-use refresh token: `Token` (must be unique), `ExpiresAt`, and `RevokedAt` when rotated or logged out.
-- **PasswordResetOtp** — the password-reset code, stored only as a `CodeHash`, with `ExpiresAt` and a `UsedAt` once consumed.
+- **EmailOtp** — the password-reset code, stored only as a `CodeHash`, with `ExpiresAt` and a `UsedAt` once consumed.
 - **(Identity infrastructure)** — five standard tables (`AspNetUserRoles`, `AspNetUserClaims`, `AspNetRoleClaims`, `AspNetUserLogins`, `AspNetUserTokens`), all with cascade links back to AppUser/AppRole. They're managed by Identity.
 
 ## 4. Relationships and how deletes behave
@@ -120,7 +120,7 @@ erDiagram
 | 12 | `OrderStatusHistory.OrderId → Order` | 1:N | Cascade | yes |
 | 13 | `OrderStatusHistory.ChangedByUserId → AppUser` | 1:N | Restrict | **no** |
 | 14 | `Payment.OrderId → Order` | 1:N | Restrict | yes |
-| 15 | `PasswordResetOtp.UserId → AppUser` | 1:N | Cascade | yes |
+| 15 | `EmailOtp.UserId → AppUser` | 1:N | Cascade | yes |
 | 16 | `RefreshToken.UserId → AppUser` | 1:N | Cascade | yes |
 | 17 | `Restaurant.OwnerId → AppUser` | 1:N | Restrict | yes |
 | 18 | `RestaurantApplication.ApplicantId → AppUser` | 1:N | Restrict | yes |

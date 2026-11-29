@@ -1,6 +1,5 @@
 namespace Sofra.Application.Features.Orders.Dtos;
 
-/// <summary>Compact order row for lists (FR-36, FR-43, FR-44).</summary>
 public record OrderSummaryResponse(
     Guid Id,
     Guid RestaurantId,
@@ -11,3 +10,5 @@ public record OrderSummaryResponse(
     string PaymentMethod,
     decimal Total,
     DateTime CreatedAt);
+
+

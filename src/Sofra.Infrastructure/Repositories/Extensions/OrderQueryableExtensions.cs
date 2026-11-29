@@ -5,8 +5,11 @@ namespace Sofra.Infrastructure.Repositories.Extensions;
 
 public static class OrderQueryableExtensions
 {
-    /// <summary>Applies the shared status/date window filters, ordered newest first.</summary>
-    public static IQueryable<Order> ApplyFilter(this IQueryable<Order> query, OrderStatus? status, DateTime? from, DateTime? to)
+    public static IQueryable<Order> ApplyFilter(
+        this IQueryable<Order> query,
+        OrderStatus? status,
+        DateTime? from,
+        DateTime? to)
     {
         if (status is not null)
             query = query.Where(o => o.Status == status);
@@ -20,3 +23,5 @@ public static class OrderQueryableExtensions
         return query.OrderByDescending(o => o.CreatedAt);
     }
 }
+
+

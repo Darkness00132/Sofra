@@ -1,7 +1,7 @@
+using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Sofra.Application.Common.Interfaces;
 using Sofra.Application.Features.Menus.Dtos;
-using Sofra.Domain.Entities;
 using Sofra.Domain.Enums;
 using Sofra.Infrastructure.Persistent;
 
@@ -9,49 +9,37 @@ namespace Sofra.Infrastructure.Repositories;
 
 public class MenuRepository(SofraDbContext context) : IMenuRepository
 {
-    public async Task<MyMenuResponse> GetMyMenuAsync(Guid restaurantId, CancellationToken cancellationToken = default)
+    public async Task<MyMenuResponse> GetMyMenuAsync(
+        Guid restaurantId,
+        CancellationToken cancellationToken = default)
     {
-        var types = await context.FoodTypes
-            .AsNoTracking()
+        var types = await context
+            .FoodTypes.AsNoTracking()
             .Where(t => t.RestaurantId == restaurantId)
-            .Include(t => t.FoodItems)
             .OrderBy(t => t.Name)
+            .ProjectToType<MenuTypeResponse>(TypeAdapterConfig.GlobalSettings)
             .ToListAsync(cancellationToken);
 
-        var response = types.Select(t => new MenuTypeResponse(
-            t.Id,
-            t.FoodCategoryId,
-            t.Name,
-            t.Description,
-            t.FoodItems
-                .OrderBy(i => i.Name)
-                .Select(i => new MenuItemResponse(i.Id, i.Name, i.Description, i.Price, i.Availability.ToString(), i.IsAvailable, i.ImageUrl))
-                .ToList())).ToList();
-
-        return new MyMenuResponse(restaurantId, response);
+        return new MyMenuResponse(restaurantId, types);
     }
 
-    public async Task<IReadOnlyList<MenuTypeResponse>> GetPublicMenuTypesAsync(Guid restaurantId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<MenuTypeResponse>> GetPublicMenuTypesAsync(
+        Guid restaurantId,
+        CancellationToken cancellationToken = default)
     {
-        var types = await context.FoodTypes
-            .AsNoTracking()
-            .Where(t => t.RestaurantId == restaurantId)
-            .Include(t => t.FoodItems)
+        // the server-side Any filter drops types that have nothing available
+        var types = await context
+            .FoodTypes.AsNoTracking()
+            .Where(t => t.RestaurantId == restaurantId
+                     && t.FoodItems.Any(i => i.Availability == FoodAvailability.Available))
+            .OrderBy(t => t.Name)
+            .ProjectToType<MenuTypeResponse>(TypeAdapterConfig.GlobalSettings)
             .ToListAsync(cancellationToken);
 
+        // unavailable items are hidden on the projected DTOs; the projection's
+        // OrderBy(name) already fixed the item order in SQL, and Where preserves it
         return types
-            .Where(t => t.FoodItems.Any(i => i.Availability == FoodAvailability.Available))
-            .OrderBy(t => t.Name)
-            .Select(t => new MenuTypeResponse(
-                t.Id,
-                t.FoodCategoryId,
-                t.Name,
-                t.Description,
-                t.FoodItems
-                    .Where(i => i.Availability == FoodAvailability.Available)
-                    .OrderBy(i => i.Name)
-                    .Select(i => new MenuItemResponse(i.Id, i.Name, i.Description, i.Price, i.Availability.ToString(), i.IsAvailable, i.ImageUrl))
-                    .ToList()))
+            .Select(t => t with { Items = t.Items.Where(i => i.IsAvailable).ToList() })
             .ToList();
     }
 }
