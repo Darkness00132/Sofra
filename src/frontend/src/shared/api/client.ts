@@ -104,8 +104,25 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Auth endpoints manage the session themselves; refreshing on their 401s would loop.
-const isAuthPath = (url?: string): boolean => Boolean(url?.startsWith("/auth/"))
+// Unauthenticated / token-lifecycle auth endpoints manage tokens themselves;
+// refreshing on their 401s would loop. Protected `/auth/me` endpoints DO require
+// transparent access-token refresh when expired.
+const NON_REFRESHABLE_AUTH_PATHS = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/verify-email",
+  "/auth/resend-verification",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/refresh",
+  "/auth/logout",
+])
+
+const isAuthPath = (url?: string): boolean => {
+  if (!url) return false
+  const path = url.split("?")[0]
+  return NON_REFRESHABLE_AUTH_PATHS.has(path)
+}
 
 interface RetriableRequestConfig extends InternalAxiosRequestConfig {
   _retried?: boolean

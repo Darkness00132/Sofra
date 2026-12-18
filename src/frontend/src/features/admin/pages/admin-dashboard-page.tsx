@@ -13,6 +13,7 @@ import type { LucideIcon } from "lucide-react"
 import { PageLoader } from "@/shared/components/page-loader"
 import { SurfaceHeader } from "@/shared/components/surface-header"
 import { CONSOLE_HERO } from "@/shared/lib/food-image"
+import { formatMoney } from "@/shared/lib/format"
 import { useAdminDashboardQuery } from "../service/api"
 
 /**
@@ -45,7 +46,7 @@ export function AdminDashboardPage() {
           <Stat icon={Users} label="Customers" value={dashboard.data.totalCustomers} />
           <Stat icon={ClipboardList} label="Orders" value={dashboard.data.totalOrders} />
           <Stat icon={Clock3} label="Pending orders" value={dashboard.data.pendingOrders} />
-          <Stat icon={Wallet} label="Revenue" value={dashboard.data.totalRevenue} />
+          <Stat icon={Wallet} label="Revenue" value={formatMoney(dashboard.data.totalRevenue)} />
         </div>
       ) : null}
     </div>
@@ -59,7 +60,7 @@ function Stat({
 }: {
   icon: LucideIcon
   label: string
-  value: number
+  value: number | string
 }) {
   return (
     <article className="flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-sm">

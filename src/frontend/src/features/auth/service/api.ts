@@ -199,11 +199,13 @@ export function useResetPasswordMutation() {
 /** Update the signed-in user's profile information (FR-03). */
 export function useUpdateProfileMutation() {
   const setUser = useAuthStore((state) => state.setUser)
+  const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: { phoneNumber: string }) => {
       const profile = await updateProfile(request)
       setUser(profile)
+      queryClient.setQueryData(authQueryKeys.profile(), profile)
       return profile
     },
   })

@@ -6,7 +6,6 @@ import { Skeleton } from "@/shared/components/ui/skeleton"
 import { Alert, AlertDescription } from "@/shared/components/ui/alert"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button } from "@/shared/components/ui/button"
-import { Input } from "@/shared/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -22,7 +21,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table"
-import { useAdminOrdersQuery } from "../service/api"
+import {
+  formatDateTime,
+  formatMoney,
+  paymentMethodLabel,
+} from "@/shared/lib/format"
+import {
+  useAdminOrdersQuery,
+  useAdminRestaurantsQuery,
+} from "../service/api"
 import type { AdminOrderFilter } from "../models/schemas"
 
 const ORDER_STATUSES = [
@@ -40,6 +47,8 @@ export function AdminOrdersPage() {
   const [status, setStatus] = useState<string | null>(null)
   const [pageNumber, setPageNumber] = useState(1)
 
+  const restaurants = useAdminRestaurantsQuery(null, null, 1, 100)
+
   const filter: AdminOrderFilter = {
     restaurantId,
     customerId: null,
@@ -50,6 +59,9 @@ export function AdminOrdersPage() {
     pageSize: 10,
   }
   const orders = useAdminOrdersQuery(filter)
+  const pageCount = orders.data
+    ? Math.max(1, Math.ceil(orders.data.totalCount / orders.data.pageSize))
+    : 1
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -80,15 +92,25 @@ export function AdminOrdersPage() {
             ))}
           </SelectContent>
         </Select>
-        <Input
-          className="sm:max-w-sm"
-          placeholder="Restaurant id (guid)…"
-          value={restaurantId ?? ""}
-          onChange={(event) => {
-            setRestaurantId(event.target.value || null)
+        <Select
+          value={restaurantId ?? "all"}
+          onValueChange={(value) => {
+            setRestaurantId(value === "all" ? null : value)
             setPageNumber(1)
           }}
-        />
+        >
+          <SelectTrigger className="w-full sm:w-64">
+            <SelectValue placeholder="All restaurants" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All restaurants</SelectItem>
+            {(restaurants.data?.items ?? []).map((restaurant) => (
+              <SelectItem key={restaurant.id} value={restaurant.id}>
+                {restaurant.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {orders.isLoading ? (
@@ -125,7 +147,7 @@ export function AdminOrdersPage() {
                       to={`/admin/orders/${order.id}`}
                       className="font-medium hover:underline"
                     >
-                      {order.id.slice(0, 8)}…
+                      #{order.id.slice(0, 8)}
                     </Link>
                   </TableCell>
                   <TableCell>{order.restaurantName}</TableCell>
@@ -133,12 +155,12 @@ export function AdminOrdersPage() {
                     <Badge variant="outline">{order.status}</Badge>
                   </TableCell>
                   <TableCell>{order.fulfilmentType}</TableCell>
-                  <TableCell>{order.paymentMethod}</TableCell>
+                  <TableCell>{paymentMethodLabel(order.paymentMethod)}</TableCell>
                   <TableCell className="text-right font-medium">
-                    {order.total}
+                    {formatMoney(order.total)}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {new Date(order.createdAt).toLocaleString()}
+                    {formatDateTime(order.createdAt)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -157,15 +179,11 @@ export function AdminOrdersPage() {
             Previous
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {orders.data.pageNumber} of{" "}
-            {Math.max(1, Math.ceil(orders.data.totalCount / orders.data.pageSize))}
+            Page {orders.data.pageNumber} of {pageCount}
           </span>
           <Button
             variant="outline"
-            disabled={
-              pageNumber >=
-              Math.ceil(orders.data.totalCount / orders.data.pageSize)
-            }
+            disabled={pageNumber >= pageCount}
             onClick={() => setPageNumber((page) => page + 1)}
           >
             Next

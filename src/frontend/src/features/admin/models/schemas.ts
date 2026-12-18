@@ -59,6 +59,32 @@ export const adminDashboardSchema = z.object({
   totalRevenue: z.number(),
 })
 
+export const saveFoodCategoryRequestSchema = z.object({
+  name: z.string(),
+  description: z.string().nullable(),
+})
+
+export const pagedAdminApplicationsSchema = z.object({
+  items: z.array(adminApplicationSchema),
+  pageNumber: z.number().int(),
+  pageSize: z.number().int(),
+  totalCount: z.number().int(),
+})
+
+export const pagedAdminRestaurantsSchema = z.object({
+  items: z.array(adminRestaurantSchema),
+  pageNumber: z.number().int(),
+  pageSize: z.number().int(),
+  totalCount: z.number().int(),
+})
+
+export const pagedAdminAccountsSchema = z.object({
+  items: z.array(adminAccountSchema),
+  pageNumber: z.number().int(),
+  pageSize: z.number().int(),
+  totalCount: z.number().int(),
+})
+
 // ─── Inferred contracts ──────────────────────────────────────────────────────
 
 export type AdminApplication = z.infer<typeof adminApplicationSchema>
@@ -71,6 +97,12 @@ export type UpdateRestaurantStatusRequest = z.infer<
 >
 export type AdminAccount = z.infer<typeof adminAccountSchema>
 export type AdminDashboard = z.infer<typeof adminDashboardSchema>
+export type SaveFoodCategoryRequest = z.infer<
+  typeof saveFoodCategoryRequestSchema
+>
+export type AdminApplicationsPage = z.infer<typeof pagedAdminApplicationsSchema>
+export type AdminRestaurantsPage = z.infer<typeof pagedAdminRestaurantsSchema>
+export type AdminAccountsPage = z.infer<typeof pagedAdminAccountsSchema>
 
 /** Filter for the administrator's platform-wide order list. */
 export interface AdminOrderFilter {

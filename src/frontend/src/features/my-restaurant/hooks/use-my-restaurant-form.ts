@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useForm } from "@tanstack/react-form"
+import { toast } from "sonner"
 import { asApiError, routeApiErrorToForm } from "@/shared/lib/error-mapper"
 import {
   useMyRestaurantQuery,
@@ -30,6 +31,7 @@ export function useMyRestaurantForm() {
       setFormError(null)
       try {
         await update.mutateAsync(value)
+        toast.success("Storefront details saved.")
       } catch (error) {
         const apiError = asApiError(error)
         if (!apiError) throw error

@@ -1,56 +1,92 @@
 import { z } from "zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  foodCategorySchema,
+  type FoodCategory,
+} from "@/features/discovery"
+import {
+  orderDetailsResponseSchema,
+  pagedOrderSummariesSchema,
+  type OrderDetails,
+  type OrderSummariesPage,
+} from "@/features/orders"
 import { api } from "@/shared/api/client"
 import { selectIsAuthenticated, useAuthStore } from "@/shared/stores/auth.store"
-import { orderDetailsResponseSchema, pagedOrderSummariesSchema, type OrderDetails, type OrderSummariesPage } from "@/features/orders"
 import {
   adminAccountSchema,
   adminApplicationSchema,
   adminDashboardSchema,
   adminRestaurantSchema,
+  pagedAdminAccountsSchema,
+  pagedAdminApplicationsSchema,
+  pagedAdminRestaurantsSchema,
   type AdminAccount,
+  type AdminAccountsPage,
   type AdminApplication,
+  type AdminApplicationsPage,
   type AdminDashboard,
+  type AdminOrderFilter,
   type AdminRestaurant,
+  type AdminRestaurantsPage,
   type DecideApplicationRequest,
+  type SaveFoodCategoryRequest,
   type UpdateRestaurantStatusRequest,
 } from "../models/schemas"
-import type { AdminOrderFilter } from "../models/schemas"
 
 /**
  * The admin feature's data module: application review (FR-47, FR-48),
  * restaurant policing (FR-49), order oversight (FR-45, FR-51), accounts
- * (FR-50) and the platform dashboard.
+ * (FR-50), platform food categories and the platform dashboard.
  */
 // ─── Query keys ──────────────────────────────────────────────────────────────
 
 export const adminQueryKeys = {
-  applications: (status: string | null, search: string | null) =>
-    ["admin", "applications", status, search] as const,
-  restaurants: (status: string | null, search: string | null) =>
-    ["admin", "restaurants", status, search] as const,
+  applications: (
+    status: string | null,
+    search: string | null,
+    pageNumber = 1,
+    pageSize = 10
+  ) => ["admin", "applications", status, search, pageNumber, pageSize] as const,
+  restaurants: (
+    status: string | null,
+    search: string | null,
+    pageNumber = 1,
+    pageSize = 10
+  ) => ["admin", "restaurants", status, search, pageNumber, pageSize] as const,
   orders: (filter: AdminOrderFilter) => ["admin", "orders", filter] as const,
   orderDetails: (orderId: string) => ["admin", "orders", orderId] as const,
-  accounts: (role: string | null, search: string | null) =>
-    ["admin", "accounts", role, search] as const,
+  accounts: (
+    role: string | null,
+    search: string | null,
+    pageNumber = 1,
+    pageSize = 10
+  ) => ["admin", "accounts", role, search, pageNumber, pageSize] as const,
   dashboard: () => ["admin", "dashboard"] as const,
-  payments: (status: string | null, method: string | null) =>
-    ["admin", "payments", status, method] as const,
+  payments: (
+    status: string | null,
+    method: string | null,
+    pageNumber = 1,
+    pageSize = 20
+  ) => ["admin", "payments", status, method, pageNumber, pageSize] as const,
 }
 
 // ─── Endpoint functions ──────────────────────────────────────────────────────
 
 export async function fetchApplications(
   status: string | null,
-  search: string | null
-): Promise<AdminApplication[]> {
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 10
+): Promise<AdminApplicationsPage> {
   const params = new URLSearchParams()
   if (status) params.set("status", status)
   if (search) params.set("search", search)
+  params.set("pageNumber", String(pageNumber))
+  params.set("pageSize", String(pageSize))
   const response = await api.get(
     `/admin/restaurant-applications?${params.toString()}`
   )
-  return z.array(adminApplicationSchema).parse(response.data.items)
+  return pagedAdminApplicationsSchema.parse(response.data)
 }
 
 export async function decideApplication(
@@ -66,13 +102,17 @@ export async function decideApplication(
 
 export async function fetchAdminRestaurants(
   status: string | null,
-  search: string | null
-): Promise<AdminRestaurant[]> {
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 10
+): Promise<AdminRestaurantsPage> {
   const params = new URLSearchParams()
   if (status) params.set("status", status)
   if (search) params.set("search", search)
+  params.set("pageNumber", String(pageNumber))
+  params.set("pageSize", String(pageSize))
   const response = await api.get(`/admin/restaurants?${params.toString()}`)
-  return z.array(adminRestaurantSchema).parse(response.data.items)
+  return pagedAdminRestaurantsSchema.parse(response.data)
 }
 
 export async function updateRestaurantStatus(
@@ -111,13 +151,17 @@ export async function fetchAdminOrderDetails(
 
 export async function fetchAccounts(
   role: string | null,
-  search: string | null
-): Promise<AdminAccount[]> {
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 10
+): Promise<AdminAccountsPage> {
   const params = new URLSearchParams()
   if (role) params.set("role", role)
   if (search) params.set("search", search)
+  params.set("pageNumber", String(pageNumber))
+  params.set("pageSize", String(pageSize))
   const response = await api.get(`/admin/accounts?${params.toString()}`)
-  return z.array(adminAccountSchema).parse(response.data.items)
+  return pagedAdminAccountsSchema.parse(response.data)
 }
 
 export async function setAccountLock(
@@ -132,15 +176,39 @@ export async function fetchPlatformDashboard(): Promise<AdminDashboard> {
   return adminDashboardSchema.parse(response.data)
 }
 
+export async function addFoodCategory(
+  request: SaveFoodCategoryRequest
+): Promise<FoodCategory> {
+  const response = await api.post("/admin/food-categories", request)
+  return foodCategorySchema.parse(response.data)
+}
+
+export async function updateFoodCategory(
+  categoryId: string,
+  request: SaveFoodCategoryRequest
+): Promise<FoodCategory> {
+  const response = await api.put(`/admin/food-categories/${categoryId}`, request)
+  return foodCategorySchema.parse(response.data)
+}
+
+export async function removeFoodCategory(categoryId: string): Promise<void> {
+  await api.delete(`/admin/food-categories/${categoryId}`)
+}
+
 // ─── Queries ─────────────────────────────────────────────────────────────────
 
 /** Admin applications list (status + search filters). Disabled when signed out. */
-export function useApplicationsQuery(status: string | null, search: string | null) {
+export function useApplicationsQuery(
+  status: string | null,
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 10
+) {
   const authenticated = useAuthStore(selectIsAuthenticated)
 
   return useQuery({
-    queryKey: adminQueryKeys.applications(status, search),
-    queryFn: () => fetchApplications(status, search),
+    queryKey: adminQueryKeys.applications(status, search, pageNumber, pageSize),
+    queryFn: () => fetchApplications(status, search, pageNumber, pageSize),
     enabled: authenticated,
   })
 }
@@ -148,13 +216,15 @@ export function useApplicationsQuery(status: string | null, search: string | nul
 /** Admin restaurants list (status + search filters). */
 export function useAdminRestaurantsQuery(
   status: string | null,
-  search: string | null
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 10
 ) {
   const authenticated = useAuthStore(selectIsAuthenticated)
 
   return useQuery({
-    queryKey: adminQueryKeys.restaurants(status, search),
-    queryFn: () => fetchAdminRestaurants(status, search),
+    queryKey: adminQueryKeys.restaurants(status, search, pageNumber, pageSize),
+    queryFn: () => fetchAdminRestaurants(status, search, pageNumber, pageSize),
     enabled: authenticated,
   })
 }
@@ -171,12 +241,17 @@ export function useAdminOrdersQuery(filter: AdminOrderFilter) {
 }
 
 /** Admin accounts list (role filter + search). */
-export function useAccountsQuery(role: string | null, search: string | null) {
+export function useAccountsQuery(
+  role: string | null,
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 10
+) {
   const authenticated = useAuthStore(selectIsAuthenticated)
 
   return useQuery({
-    queryKey: adminQueryKeys.accounts(role, search),
-    queryFn: () => fetchAccounts(role, search),
+    queryKey: adminQueryKeys.accounts(role, search, pageNumber, pageSize),
+    queryFn: () => fetchAccounts(role, search, pageNumber, pageSize),
     enabled: authenticated,
   })
 }
@@ -262,6 +337,51 @@ export function useSetAccountLockMutation() {
   })
 }
 
+export function useAddFoodCategoryMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (request: SaveFoodCategoryRequest) => addFoodCategory(request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["discovery", "food-categories"],
+      })
+    },
+  })
+}
+
+export function useUpdateFoodCategoryMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      categoryId,
+      request,
+    }: {
+      categoryId: string
+      request: SaveFoodCategoryRequest
+    }) => updateFoodCategory(categoryId, request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["discovery", "food-categories"],
+      })
+    },
+  })
+}
+
+export function useRemoveFoodCategoryMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (categoryId: string) => removeFoodCategory(categoryId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["discovery", "food-categories"],
+      })
+    },
+  })
+}
+
 // ─── Payments oversight (read models) ────────────────────────────────────────
 
 const adminPaymentSchema = z.object({
@@ -285,25 +405,32 @@ export type AdminPaymentPage = z.infer<typeof adminPaymentPageSchema>
 
 export async function fetchAdminPayments(
   status: string | null,
-  method: string | null
+  method: string | null,
+  pageNumber = 1,
+  pageSize = 20
 ): Promise<AdminPaymentPage> {
   const params = new URLSearchParams()
   if (status) params.set("status", status)
   if (method) params.set("method", method)
-  params.set("pageNumber", "1")
-  params.set("pageSize", "50")
+  params.set("pageNumber", String(pageNumber))
+  params.set("pageSize", String(pageSize))
 
   const response = await api.get(`/admin/payments?${params.toString()}`)
   return adminPaymentPageSchema.parse(response.data)
 }
 
 /** Admin payments list (status + method filters). */
-export function useAdminPaymentsQuery(status: string | null, method: string | null) {
+export function useAdminPaymentsQuery(
+  status: string | null,
+  method: string | null,
+  pageNumber = 1,
+  pageSize = 20
+) {
   const authenticated = useAuthStore(selectIsAuthenticated)
 
   return useQuery({
-    queryKey: adminQueryKeys.payments(status, method),
-    queryFn: () => fetchAdminPayments(status, method),
+    queryKey: adminQueryKeys.payments(status, method, pageNumber, pageSize),
+    queryFn: () => fetchAdminPayments(status, method, pageNumber, pageSize),
     enabled: authenticated,
   })
 }
@@ -313,3 +440,6 @@ export interface AdminPaymentFilter {
   status: string | null
   method: string | null
 }
+
+export type { AdminAccount, AdminApplication, AdminRestaurant }
+export { adminAccountSchema, adminApplicationSchema }

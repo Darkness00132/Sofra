@@ -1,6 +1,8 @@
 import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { Store } from "lucide-react"
+import { toast } from "sonner"
+import { isApiError } from "@/shared/api/client"
 import { PageLoader } from "@/shared/components/page-loader"
 import { SurfaceHeader } from "@/shared/components/surface-header"
 import { coverImage } from "@/shared/lib/food-image"
@@ -209,7 +211,24 @@ export function MyRestaurantPage() {
                   variant="outline"
                   disabled={busy || !selectedFile}
                   onClick={() => {
-                    if (selectedFile) uploadImage.mutate({ image: selectedFile })
+                    if (!selectedFile) return
+                    uploadImage.mutate(
+                      { image: selectedFile },
+                      {
+                        onSuccess: () => {
+                          setSelectedFile(null)
+                          if (fileInputRef.current)
+                            fileInputRef.current.value = ""
+                          toast.success("Storefront picture uploaded.")
+                        },
+                        onError: (error) =>
+                          toast.error(
+                            isApiError(error)
+                              ? error.detail
+                              : "Could not upload picture."
+                          ),
+                      }
+                    )
                   }}
                 >
                   {uploadImage.isPending ? "Uploading…" : "Upload"}
@@ -218,7 +237,18 @@ export function MyRestaurantPage() {
                   <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => removeImage.mutate()}
+                    onClick={() =>
+                      removeImage.mutate(undefined, {
+                        onSuccess: () =>
+                          toast.success("Storefront picture removed."),
+                        onError: (error) =>
+                          toast.error(
+                            isApiError(error)
+                              ? error.detail
+                              : "Could not remove picture."
+                          ),
+                      })
+                    }
                   >
                     Remove
                   </Button>
@@ -246,14 +276,39 @@ export function MyRestaurantPage() {
                 .
               </CardDescription>
             </CardHeader>
-            <CardFooter>
+            <CardFooter className="flex flex-col items-start gap-2">
+              {data.status !== "Approved" ? (
+                <p className="text-sm text-destructive">
+                  Your restaurant is currently {data.status.toLowerCase()} and
+                  cannot accept orders.
+                </p>
+              ) : null}
               <Button
                 variant={data.acceptingOrders ? "destructive" : "default"}
-                disabled={busy}
+                disabled={
+                  busy ||
+                  (!data.acceptingOrders && data.status !== "Approved")
+                }
                 onClick={() =>
-                  setAcceptingOrders.mutate({
-                    acceptingOrders: !data.acceptingOrders,
-                  })
+                  setAcceptingOrders.mutate(
+                    {
+                      acceptingOrders: !data.acceptingOrders,
+                    },
+                    {
+                      onSuccess: (updated) =>
+                        toast.success(
+                          updated.acceptingOrders
+                            ? "Now accepting orders."
+                            : "Stopped accepting orders."
+                        ),
+                      onError: (error) =>
+                        toast.error(
+                          isApiError(error)
+                            ? error.detail
+                            : "Could not update order acceptance."
+                        ),
+                    }
+                  )
                 }
               >
                 {data.acceptingOrders

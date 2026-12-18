@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useForm } from "@tanstack/react-form"
+import { useForm, useStore } from "@tanstack/react-form"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
 import { asApiError, routeApiErrorToForm } from "@/shared/lib/error-mapper"
@@ -56,13 +56,18 @@ export function useCheckout(onPlaced: (order: PlaceOrderResponse) => void) {
     },
   })
 
-  // A read of the exact charges — re-computed when the fulfilment choice
-  // changes. The backend rejects a delivery preview without an address, so
-  // the query stays disabled until the form can produce one; the address
-  // itself does not change the charges, so one quote per fulfilment state
-  // is cached (staleTime avoids the StrictMode remount refetch).
-  const fulfilmentType = form.state.values.fulfilmentType
-  const hasAddress = form.state.values.deliveryAddress.trim().length > 0
+  // Subscribe to TanStack Form's store so switching fulfilment or typing a
+  // delivery address triggers a re-render and refreshes the live quote.
+  const fulfilmentType = useStore(
+    form.store,
+    (state) => state.values.fulfilmentType
+  )
+  const deliveryAddress = useStore(
+    form.store,
+    (state) => state.values.deliveryAddress
+  )
+  const trimmedAddress = deliveryAddress.trim()
+  const hasAddress = trimmedAddress.length > 0
   const charges = useQuery({
     queryKey: [
       "orders",
@@ -74,13 +79,18 @@ export function useCheckout(onPlaced: (order: PlaceOrderResponse) => void) {
       previewOrder({
         fulfilmentType,
         deliveryAddress:
-          fulfilmentType === "Delivery"
-            ? form.state.values.deliveryAddress.trim()
-            : null,
+          fulfilmentType === "Delivery" ? trimmedAddress : null,
       }),
-    enabled: fulfilmentType === "Pickup" || hasAddress,
+    enabled: !place.isSuccess && (fulfilmentType === "Pickup" || hasAddress),
     staleTime: 30_000,
   })
 
-  return { form, charges, formError, isPlacing: place.isPending }
+  return {
+    form,
+    fulfilmentType,
+    charges,
+    formError,
+    isPlacing: place.isPending,
+    isPlaced: place.isSuccess,
+  }
 }

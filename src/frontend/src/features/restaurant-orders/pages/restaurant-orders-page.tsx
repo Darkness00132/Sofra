@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { ClipboardList } from "lucide-react"
 import { PageLoader } from "@/shared/components/page-loader"
 import { SurfaceHeader } from "@/shared/components/surface-header"
+import { Button } from "@/shared/components/ui/button"
 import {
   Card,
   CardContent,
@@ -10,6 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card"
+import {
+  formatDateTime,
+  formatMoney,
+  paymentMethodLabel,
+} from "@/shared/lib/format"
 import { useRestaurantOrdersQuery } from "../service/api"
 
 /**
@@ -18,7 +24,11 @@ import { useRestaurantOrdersQuery } from "../service/api"
  */
 export function RestaurantOrdersPage() {
   const [status, setStatus] = useState<string | null>(null)
-  const orders = useRestaurantOrdersQuery(status)
+  const [pageNumber, setPageNumber] = useState(1)
+  const orders = useRestaurantOrdersQuery(status, pageNumber, 10)
+  const pageCount = orders.data
+    ? Math.max(1, Math.ceil(orders.data.totalCount / orders.data.pageSize))
+    : 1
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
@@ -37,7 +47,10 @@ export function RestaurantOrdersPage() {
       <select
         className="rounded-md border bg-background px-3 py-2 text-sm"
         value={status ?? ""}
-        onChange={(event) => setStatus(event.target.value || null)}
+        onChange={(event) => {
+          setStatus(event.target.value || null)
+          setPageNumber(1)
+        }}
         aria-label="Filter by status"
       >
         <option value="">All statuses</option>
@@ -62,21 +75,45 @@ export function RestaurantOrdersPage() {
             <CardHeader>
               <CardTitle>
                 <Link to={`/restaurant/orders/${order.id}`} className="hover:underline">
-                  Order {order.id.slice(0, 8)}…
+                  Order #{order.id.slice(0, 8)}
                 </Link>
               </CardTitle>
               <CardDescription>
                 {order.status} · {order.fulfilmentType} ·{" "}
-                {new Date(order.createdAt).toLocaleString()}
+                {formatDateTime(order.createdAt)}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex items-center justify-between text-sm">
-              <span>{order.paymentMethod}</span>
-              <span className="font-medium">Total: {order.total}</span>
+              <span>{paymentMethodLabel(order.paymentMethod)}</span>
+              <span className="font-medium">
+                Total: {formatMoney(order.total)}
+              </span>
             </CardContent>
           </Card>
         ))
       )}
+
+      {orders.data ? (
+        <div className="flex items-center justify-between">
+          <Button
+            variant="outline"
+            disabled={pageNumber <= 1}
+            onClick={() => setPageNumber((page) => page - 1)}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {orders.data.pageNumber} of {pageCount}
+          </span>
+          <Button
+            variant="outline"
+            disabled={pageNumber >= pageCount}
+            onClick={() => setPageNumber((page) => page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

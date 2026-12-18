@@ -5,6 +5,7 @@ import { AppLayout } from "./app-layout"
 import { AuthLayout } from "./auth-layout"
 import { OwnerLayout } from "./owner-layout"
 import { RoleHome } from "./role-home"
+import { useProfileQuery } from "@/features/auth/service/api"
 import { guestAuthRoutes, profileRoute } from "@/features/auth/routes"
 import { cartRoutes } from "@/features/carts/routes"
 import { discoveryRoutes } from "@/features/discovery/routes"
@@ -17,6 +18,26 @@ import { adminRoutes } from "@/features/admin/routes"
 import { RequireAuth } from "@/shared/components/require-auth"
 import { RequireRoles } from "@/shared/components/require-roles"
 import { Roles } from "@/shared/constants/roles"
+
+/**
+ * Syncs the signed-in profile before admitting role-gated layouts so a direct
+ * visit with an unhydrated role list resolves instead of rendering blank.
+ */
+function RoleProtectedLayout({
+  roles,
+  children,
+}: {
+  roles: readonly string[]
+  children: React.ReactNode
+}) {
+  const profile = useProfileQuery()
+
+  return (
+    <RequireRoles roles={roles} isLoading={profile.isLoading}>
+      {children}
+    </RequireRoles>
+  )
+}
 
 /** Every route change starts at the top — SPA navigation keeps the old scroll otherwise. */
 function ScrollToTop() {
@@ -56,9 +77,9 @@ export const router = createBrowserRouter([
   {
     element: (
       <RequireAuth>
-        <RequireRoles roles={[Roles.Restaurant]}>
+        <RoleProtectedLayout roles={[Roles.Restaurant]}>
           <OwnerLayout />
-        </RequireRoles>
+        </RoleProtectedLayout>
       </RequireAuth>
     ),
     children: [...myRestaurantRoutes, ...menuRoutes, ...restaurantOrderRoutes],
@@ -67,9 +88,9 @@ export const router = createBrowserRouter([
   {
     element: (
       <RequireAuth>
-        <RequireRoles roles={[Roles.Administrator]}>
+        <RoleProtectedLayout roles={[Roles.Administrator]}>
           <AdminLayout />
-        </RequireRoles>
+        </RoleProtectedLayout>
       </RequireAuth>
     ),
     children: adminRoutes,

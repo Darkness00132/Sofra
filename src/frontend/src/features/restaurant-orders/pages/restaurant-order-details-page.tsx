@@ -10,6 +10,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card"
+import {
+  deliveryStatusLabel,
+  formatDateTime,
+  formatMoney,
+  paymentMethodLabel,
+} from "@/shared/lib/format"
 import { useRestaurantOrderQuery } from "../service/api"
 import { useUpdateOrderStatusMutation } from "../service/api"
 import { restaurantOrderStatuses } from "../models/schemas"
@@ -51,12 +57,13 @@ export function RestaurantOrderDetailsPage() {
   const showReasonInput = details.status === "Pending"
 
   const transition = (status: (typeof restaurantOrderStatuses)[number]) => {
+    const trimmedReason = rejectionReason.trim()
     updateStatus.mutate(
       {
         orderId: details.id,
         request: {
           status,
-          reason: status === "Rejected" ? rejectionReason || null : null,
+          reason: status === "Rejected" ? trimmedReason || null : null,
         },
       },
       {
@@ -78,17 +85,17 @@ export function RestaurantOrderDetailsPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            Order {details.id.slice(0, 8)}… · {details.status}
+            Order #{details.id.slice(0, 8)} · {details.status}
           </CardTitle>
           <CardDescription>
-            {details.fulfilmentType} · {details.paymentMethod} ·{" "}
-            {details.deliveryStatus}
+            {details.fulfilmentType} · {paymentMethodLabel(details.paymentMethod)} ·{" "}
+            {deliveryStatusLabel(details.deliveryStatus)}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-sm">
           <p>
             <span className="text-muted-foreground">Total: </span>
-            {details.total}
+            {formatMoney(details.total)}
           </p>
           {details.deliveryAddress ? (
             <p>
@@ -99,8 +106,8 @@ export function RestaurantOrderDetailsPage() {
           <div className="mt-2 flex flex-col gap-1">
             {details.items.map((item) => (
               <p key={item.foodItemId}>
-                {item.quantity} × {item.foodItemName} @ {item.unitPrice} ={" "}
-                {item.lineTotal}
+                {item.quantity} × {item.foodItemName} @{" "}
+                {formatMoney(item.unitPrice)} = {formatMoney(item.lineTotal)}
               </p>
             ))}
           </div>
@@ -142,7 +149,8 @@ export function RestaurantOrderDetailsPage() {
                   variant="destructive"
                   disabled={
                     updateStatus.isPending ||
-                    (details.status === "Pending" && rejectionReason === "")
+                    (details.status === "Pending" &&
+                      rejectionReason.trim() === "")
                   }
                   onClick={() => transition("Rejected")}
                 >
@@ -185,7 +193,7 @@ export function RestaurantOrderDetailsPage() {
         <CardContent className="flex flex-col gap-1 text-sm">
           {details.statusHistory.map((entry, index) => (
             <p key={`${entry.status}-${index}`}>
-              {new Date(entry.changedAt).toLocaleString()} · {entry.status}
+              {formatDateTime(entry.changedAt)} · {entry.status}
               {entry.reason ? ` — ${entry.reason}` : ""}
             </p>
           ))}

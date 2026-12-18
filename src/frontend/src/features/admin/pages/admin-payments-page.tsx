@@ -4,6 +4,7 @@ import { SurfaceHeader } from "@/shared/components/surface-header"
 import { Skeleton } from "@/shared/components/ui/skeleton"
 import { Alert, AlertDescription } from "@/shared/components/ui/alert"
 import { Badge } from "@/shared/components/ui/badge"
+import { Button } from "@/shared/components/ui/button"
 import {
   Select,
   SelectContent,
@@ -19,12 +20,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table"
+import {
+  formatDateTime,
+  formatMoney,
+  paymentMethodLabel,
+  paymentStatusLabel,
+} from "@/shared/lib/format"
 import { useAdminPaymentsQuery } from "../service/api"
 
 export function AdminPaymentsPage() {
   const [status, setStatus] = useState<string | null>(null)
   const [method, setMethod] = useState<string | null>(null)
-  const payments = useAdminPaymentsQuery(status, method)
+  const [pageNumber, setPageNumber] = useState(1)
+  const payments = useAdminPaymentsQuery(status, method, pageNumber, 20)
+  const pageCount = payments.data
+    ? Math.max(1, Math.ceil(payments.data.totalCount / payments.data.pageSize))
+    : 1
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
@@ -38,7 +49,10 @@ export function AdminPaymentsPage() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <Select
           value={status ?? "all"}
-          onValueChange={(value) => setStatus(value === "all" ? null : value)}
+          onValueChange={(value) => {
+            setStatus(value === "all" ? null : value)
+            setPageNumber(1)
+          }}
         >
           <SelectTrigger className="w-full sm:w-48">
             <SelectValue placeholder="All statuses" />
@@ -54,7 +68,10 @@ export function AdminPaymentsPage() {
         </Select>
         <Select
           value={method ?? "all"}
-          onValueChange={(value) => setMethod(value === "all" ? null : value)}
+          onValueChange={(value) => {
+            setMethod(value === "all" ? null : value)
+            setPageNumber(1)
+          }}
         >
           <SelectTrigger className="w-full sm:w-48">
             <SelectValue placeholder="All methods" />
@@ -94,18 +111,22 @@ export function AdminPaymentsPage() {
             <TableBody>
               {payments.data!.items.map((payment) => (
                 <TableRow key={payment.id}>
-                  <TableCell className="font-medium">{payment.amount}</TableCell>
-                  <TableCell>{payment.paymentMethod}</TableCell>
+                  <TableCell className="font-medium">
+                    {formatMoney(payment.amount)}
+                  </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{payment.status}</Badge>
+                    {paymentMethodLabel(payment.paymentMethod)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">
+                      {paymentStatusLabel(payment.status)}
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {payment.orderId.slice(0, 8)}…
+                    #{payment.orderId.slice(0, 8)}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    {payment.paidAt
-                      ? new Date(payment.paidAt).toLocaleString()
-                      : "—"}
+                    {payment.paidAt ? formatDateTime(payment.paidAt) : "—"}
                   </TableCell>
                 </TableRow>
               ))}
@@ -113,6 +134,28 @@ export function AdminPaymentsPage() {
           </Table>
         </div>
       )}
+
+      {payments.data ? (
+        <div className="flex items-center justify-between">
+          <Button
+            variant="outline"
+            disabled={pageNumber <= 1}
+            onClick={() => setPageNumber((page) => page - 1)}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {payments.data.pageNumber} of {pageCount}
+          </span>
+          <Button
+            variant="outline"
+            disabled={pageNumber >= pageCount}
+            onClick={() => setPageNumber((page) => page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

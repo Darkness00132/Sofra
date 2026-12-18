@@ -73,6 +73,7 @@ export function useAddCartItemMutation() {
     mutationFn: (request: AddCartItemRequest) => addCartItem(request),
     onSuccess: (cart) => {
       queryClient.setQueryData(cartQueryKeys.cart(), cart)
+      queryClient.invalidateQueries({ queryKey: ["orders", "preview"] })
     },
   })
 }
@@ -90,6 +91,7 @@ export function useUpdateCartItemMutation() {
     }) => updateCartItem(foodItemId, request),
     onSuccess: (cart) => {
       queryClient.setQueryData(cartQueryKeys.cart(), cart)
+      queryClient.invalidateQueries({ queryKey: ["orders", "preview"] })
     },
   })
 }
@@ -101,6 +103,7 @@ export function useRemoveCartItemMutation() {
     mutationFn: (foodItemId: string) => removeCartItem(foodItemId),
     onSuccess: (cart) => {
       queryClient.setQueryData(cartQueryKeys.cart(), cart)
+      queryClient.invalidateQueries({ queryKey: ["orders", "preview"] })
     },
   })
 }
@@ -112,6 +115,7 @@ export function useClearCartMutation() {
     mutationFn: () => clearCart(),
     onSuccess: (cart) => {
       queryClient.setQueryData(cartQueryKeys.cart(), cart)
+      queryClient.invalidateQueries({ queryKey: ["orders", "preview"] })
     },
   })
 }

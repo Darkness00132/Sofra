@@ -1,12 +1,13 @@
 import {
   ChefHat,
   ClipboardList,
+  Compass,
   LayoutDashboard,
   Store,
   UtensilsCrossed,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { NavLink, Outlet } from "react-router-dom"
+import { Link, NavLink, Outlet } from "react-router-dom"
 import { KITCHEN_HERO } from "@/shared/lib/food-image"
 import { cn } from "@/shared/lib/utils"
 import { useAuthStore } from "@/shared/stores/auth.store"
@@ -61,6 +62,13 @@ export function OwnerLayout() {
           <p className="truncate px-2 text-xs text-sidebar-foreground/70">
             {user?.email}
           </p>
+          <Link
+            to="/restaurants"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+          >
+            <Compass className="size-3.5" />
+            Browse marketplace
+          </Link>
           <SignOutButton
             variant="secondary"
             className="border-transparent bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent/80"

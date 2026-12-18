@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card"
-import { useCartQuery } from "@/features/carts/service/api"
+import { useCartQuery } from "@/features/carts"
 import { formatMoney } from "@/shared/lib/format"
 import { useCheckout } from "../hooks/use-checkout"
 
@@ -20,12 +20,13 @@ import { useCheckout } from "../hooks/use-checkout"
  * places the order. An empty cart has nothing to check out — back to the cart.
  */
 export function CheckoutPage() {
-  const { form, charges, formError, isPlacing } = useCheckout(() => {
-    // placement success — the hook navigates; nothing else to do here
-  })
+  const { form, fulfilmentType, charges, formError, isPlacing, isPlaced } =
+    useCheckout(() => {
+      // placement success — the hook navigates; nothing else to do here
+    })
   const cart = useCartQuery()
 
-  if (cart.isSuccess && cart.data.items.length === 0) {
+  if (!isPlaced && cart.isSuccess && cart.data.items.length === 0) {
     return <Navigate to="/cart" replace />
   }
 
@@ -115,18 +116,20 @@ export function CheckoutPage() {
                 </div>
               )}
             </form.Field>
-            <form.Field name="deliveryAddress">
-              {(field) => (
-                <FormTextField
-                  id={field.name}
-                  label="Delivery address"
-                  value={field.state.value}
-                  errors={field.state.meta.errors}
-                  onBlur={field.handleBlur}
-                  onChange={(value) => field.handleChange(value)}
-                />
-              )}
-            </form.Field>
+            {fulfilmentType === "Delivery" ? (
+              <form.Field name="deliveryAddress">
+                {(field) => (
+                  <FormTextField
+                    id={field.name}
+                    label="Delivery address"
+                    value={field.state.value}
+                    errors={field.state.meta.errors}
+                    onBlur={field.handleBlur}
+                    onChange={(value) => field.handleChange(value)}
+                  />
+                )}
+              </form.Field>
+            ) : null}
             <form.Field name="paymentMethod">
               {(field) => (
                 <div className="flex flex-col gap-2">

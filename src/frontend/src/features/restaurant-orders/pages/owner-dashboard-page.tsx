@@ -14,6 +14,7 @@ import { buttonVariants } from "@/shared/components/ui/button"
 import { Skeleton } from "@/shared/components/ui/skeleton"
 import { Alert, AlertDescription } from "@/shared/components/ui/alert"
 import { KITCHEN_HERO } from "@/shared/lib/food-image"
+import { formatMoney } from "@/shared/lib/format"
 import { useOwnerDashboardQuery } from "../service/api"
 
 export function OwnerDashboardPage() {
@@ -45,7 +46,7 @@ export function OwnerDashboardPage() {
             <Stat icon={<ClipboardList className="size-4" />} label="Total orders" value={dashboard.data.totalOrders} />
             <Stat icon={<Clock3 className="size-4" />} label="Pending" value={dashboard.data.pendingOrders} />
             <Stat icon={<CircleCheck className="size-4" />} label="Completed" value={dashboard.data.completedOrders} />
-            <Stat icon={<Wallet className="size-4" />} label="Revenue" value={dashboard.data.totalRevenue} />
+            <Stat icon={<Wallet className="size-4" />} label="Revenue" value={formatMoney(dashboard.data.totalRevenue)} />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
@@ -80,7 +81,7 @@ function Stat({
 }: {
   icon: ReactNode
   label: string
-  value: number
+  value: number | string
 }) {
   return (
     <article className="rounded-2xl border bg-card p-4 shadow-sm">

@@ -62,9 +62,13 @@ export async function fetchRestaurants(
 }
 
 export async function fetchFoodCategories(
-  search: string | null
+  search: string | null,
+  pageNumber = 1,
+  pageSize = 100
 ): Promise<FoodCategoriesPage> {
-  const response = await api.get("/food-categories" + toQueryString({ search }))
+  const response = await api.get(
+    "/food-categories" + toQueryString({ search, pageNumber, pageSize })
+  )
   return pagedFoodCategoriesSchema.parse(response.data)
 }
 

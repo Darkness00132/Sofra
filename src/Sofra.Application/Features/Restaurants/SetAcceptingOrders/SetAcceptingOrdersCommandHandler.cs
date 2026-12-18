@@ -4,6 +4,7 @@ using Sofra.Application.Common.Interfaces;
 using Sofra.Application.Common.Results;
 using Sofra.Application.Features.Restaurants.Dtos;
 using Sofra.Domain.Entities;
+using Sofra.Domain.Enums;
 
 namespace Sofra.Application.Features.Restaurants.SetAcceptingOrders;
 
@@ -23,6 +24,12 @@ public class SetAcceptingOrdersCommandHandler(
         if (restaurant is null)
             return Result<MyRestaurantResponse>.Failure(
                 Error.NotFound("RESTAURANT_NOT_FOUND", "You do not have an approved restaurant yet."));
+
+        if (request.AcceptingOrders && restaurant.Status != RestaurantStatus.Approved)
+            return Result<MyRestaurantResponse>.Failure(
+                Error.BusinessRule(
+                    "RESTAURANT_NOT_APPROVED",
+                    "Suspended restaurants cannot accept orders."));
 
         restaurant.SetAcceptingOrders(request.AcceptingOrders);
 

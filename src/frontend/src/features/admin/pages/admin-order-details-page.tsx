@@ -7,6 +7,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card"
+import {
+  formatDateTime,
+  formatMoney,
+  paymentMethodLabel,
+  paymentStatusLabel,
+} from "@/shared/lib/format"
 import { useAdminOrderDetails } from "../service/api"
 
 /**
@@ -53,7 +59,7 @@ export function AdminOrderDetailsPage() {
       <Card>
         <CardHeader>
           <CardTitle>
-            Order {details.id.slice(0, 8)}… · {details.status}
+            Order #{details.id.slice(0, 8)} · {details.status}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-sm">
@@ -63,24 +69,25 @@ export function AdminOrderDetailsPage() {
           </p>
           <p>
             <span className="text-muted-foreground">Payment: </span>
-            {details.paymentMethod} ({details.paymentStatus ?? "unknown"})
+            {paymentMethodLabel(details.paymentMethod)} (
+            {paymentStatusLabel(details.paymentStatus)})
           </p>
           <p>
             <span className="text-muted-foreground">Total: </span>
-            {details.total}
+            {formatMoney(details.total)}
           </p>
           <div className="mt-2 flex flex-col gap-1">
             {details.items.map((item) => (
               <p key={item.foodItemId}>
-                {item.quantity} × {item.foodItemName} @ {item.unitPrice} ={" "}
-                {item.lineTotal}
+                {item.quantity} × {item.foodItemName} @{" "}
+                {formatMoney(item.unitPrice)} = {formatMoney(item.lineTotal)}
               </p>
             ))}
           </div>
           <div className="mt-2 flex flex-col gap-1">
             {details.statusHistory.map((entry, index) => (
               <p key={`${entry.status}-${index}`}>
-                {new Date(entry.changedAt).toLocaleString()} · {entry.status}
+                {formatDateTime(entry.changedAt)} · {entry.status}
                 {entry.reason ? ` — ${entry.reason}` : ""}
               </p>
             ))}

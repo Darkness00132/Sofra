@@ -20,17 +20,24 @@ import {
  */
 export function MyApplicationsPage() {
   const applications = useMyApplicationsQuery()
+  const hasApproved = applications.data?.some((app) => app.status === "Approved") ?? false
+  const hasPending = applications.data?.some((app) => app.status === "PendingApproval") ?? false
 
   return (
     <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-4 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">My applications</h1>
-        <Link
-          to="/restaurants/apply"
-          className={buttonVariants({})}
-        >
-          New application
-        </Link>
+        <div className="flex items-center gap-2">
+          {hasApproved ? (
+            <Link to="/restaurant/dashboard" className={buttonVariants({})}>
+              Open kitchen portal
+            </Link>
+          ) : !hasPending ? (
+            <Link to="/restaurants/apply" className={buttonVariants({})}>
+              New application
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {applications.isLoading ? (

@@ -1,7 +1,8 @@
-import { ChefHat, ClipboardList, Compass, ShoppingBag, Store, UserRound } from "lucide-react"
+import { ChefHat, ClipboardList, Compass, Shield, ShoppingBag, Store, UserRound, Utensils } from "lucide-react"
 import { Link, NavLink, Outlet } from "react-router-dom"
 import { useCartQuery } from "@/features/carts"
 import { buttonVariants } from "@/shared/components/ui/button"
+import { Roles } from "@/shared/constants/roles"
 import { cn } from "@/shared/lib/utils"
 import {
   selectIsAuthenticated,
@@ -27,6 +28,8 @@ export function AppLayout() {
   const user = useAuthStore((state) => state.user)
   const cart = useCartQuery()
   const itemCount = cart.data?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0
+  const isOwner = Boolean(user?.roles.includes(Roles.Restaurant))
+  const isAdmin = Boolean(user?.roles.includes(Roles.Administrator))
 
   return (
     <div className="theme-market flex min-h-svh flex-col bg-background text-foreground">
@@ -55,10 +58,23 @@ export function AppLayout() {
                   <ClipboardList className="size-4" />
                   Orders
                 </NavLink>
-                <NavLink to="/restaurants/my-applications" className={linkClass}>
-                  <Store className="size-4" />
-                  Open a restaurant
-                </NavLink>
+                {isOwner ? (
+                  <NavLink to="/restaurant/dashboard" className={linkClass}>
+                    <Utensils className="size-4" />
+                    Kitchen portal
+                  </NavLink>
+                ) : (
+                  <NavLink to="/restaurants/my-applications" className={linkClass}>
+                    <Store className="size-4" />
+                    Open a restaurant
+                  </NavLink>
+                )}
+                {isAdmin ? (
+                  <NavLink to="/admin/dashboard" className={linkClass}>
+                    <Shield className="size-4" />
+                    Admin console
+                  </NavLink>
+                ) : null}
               </>
             ) : null}
           </nav>

@@ -21,9 +21,19 @@ public class UpdateCategoryCommandHandler(
             return Result<FoodCategoryResponse>.Failure(
                 Error.NotFound("FOOD_CATEGORY_NOT_FOUND", "The food category was not found."));
 
+        var normalizedName = request.Name.Trim();
+
+        if (await categories.ExistsAsync(
+                c => c.Name == normalizedName && c.Id != request.CategoryId,
+                cancellationToken))
+            return Result<FoodCategoryResponse>.Failure(
+                Error.Conflict(
+                    "CATEGORY_ALREADY_EXISTS",
+                    "A food category with this name already exists."));
+
         try
         {
-            category.UpdateInfo(request.Name, request.Description);
+            category.UpdateInfo(normalizedName, request.Description);
         }
         catch (DomainException ex)
         {

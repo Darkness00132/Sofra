@@ -5,6 +5,7 @@ import {
   FileCheck2,
   LayoutDashboard,
   Shield,
+  Tags,
   Users,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -19,6 +20,7 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/restaurant-applications", label: "Applications", icon: FileCheck2 },
   { to: "/admin/restaurants", label: "Restaurants", icon: Building2 },
+  { to: "/admin/food-categories", label: "Categories", icon: Tags },
   { to: "/admin/orders", label: "Orders", icon: ClipboardList },
   { to: "/admin/accounts", label: "Accounts", icon: Users },
   { to: "/admin/payments", label: "Payments", icon: CreditCard },

@@ -13,13 +13,15 @@ public class AddCategoryCommandHandler(IFoodCategoryRepository categories, IUnit
         AddCategoryCommand request,
         CancellationToken cancellationToken)
     {
-        if (await categories.ExistsAsync(c => c.Name == request.Name, cancellationToken))
+        var normalizedName = request.Name.Trim();
+
+        if (await categories.ExistsAsync(c => c.Name == normalizedName, cancellationToken))
             return Result<FoodCategoryResponse>.Failure(
                 Error.Conflict(
                     "CATEGORY_ALREADY_EXISTS",
                     "A food category with this name already exists."));
 
-        var category = FoodCategory.Create(request.Name, request.Description);
+        var category = FoodCategory.Create(normalizedName, request.Description);
 
         await categories.AddAsync(category, cancellationToken);
 

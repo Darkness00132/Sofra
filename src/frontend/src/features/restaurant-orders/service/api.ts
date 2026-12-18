@@ -20,8 +20,8 @@ import {
 // ─── Query keys ──────────────────────────────────────────────────────────────
 
 export const restaurantOrderQueryKeys = {
-  restaurantOrders: (status: string | null) =>
-    ["restaurant-orders", status] as const,
+  restaurantOrders: (status: string | null, pageNumber = 1, pageSize = 10) =>
+    ["restaurant-orders", status, pageNumber, pageSize] as const,
   restaurantOrder: (orderId: string) =>
     ["restaurant-orders", orderId] as const,
   dashboard: () => ["restaurant-orders", "dashboard"] as const,
@@ -30,10 +30,15 @@ export const restaurantOrderQueryKeys = {
 // ─── Endpoint functions ──────────────────────────────────────────────────────
 
 export async function fetchRestaurantOrders(
-  status: string | null
+  status: string | null,
+  pageNumber = 1,
+  pageSize = 10
 ): Promise<OrderSummariesPage> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : ""
-  const response = await api.get(`/restaurants/orders${query}`)
+  const params = new URLSearchParams()
+  if (status) params.set("status", status)
+  params.set("pageNumber", String(pageNumber))
+  params.set("pageSize", String(pageSize))
+  const response = await api.get(`/restaurants/orders?${params.toString()}`)
   return pagedOrderSummariesSchema.parse(response.data)
 }
 
@@ -60,12 +65,20 @@ export async function fetchOwnerDashboard(): Promise<OwnerDashboard> {
 // ─── Queries ─────────────────────────────────────────────────────────────────
 
 /** The owner's restaurant orders (status filter covers incoming + history). */
-export function useRestaurantOrdersQuery(status: string | null) {
+export function useRestaurantOrdersQuery(
+  status: string | null,
+  pageNumber = 1,
+  pageSize = 10
+) {
   const authenticated = useAuthStore(selectIsAuthenticated)
 
   return useQuery({
-    queryKey: restaurantOrderQueryKeys.restaurantOrders(status),
-    queryFn: () => fetchRestaurantOrders(status),
+    queryKey: restaurantOrderQueryKeys.restaurantOrders(
+      status,
+      pageNumber,
+      pageSize
+    ),
+    queryFn: () => fetchRestaurantOrders(status, pageNumber, pageSize),
     enabled: authenticated,
   })
 }

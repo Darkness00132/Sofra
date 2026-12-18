@@ -1,5 +1,7 @@
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react"
 import { Link } from "react-router-dom"
+import { toast } from "sonner"
+import { isApiError } from "@/shared/api/client"
 import { PageLoader } from "@/shared/components/page-loader"
 import { SurfaceHeader } from "@/shared/components/surface-header"
 import { CART_HERO } from "@/shared/lib/food-image"
@@ -30,6 +32,8 @@ export function CartPage() {
   const removeItem = useRemoveCartItemMutation()
   const clear = useClearCartMutation()
   const busy = updateItem.isPending || removeItem.isPending || clear.isPending
+  const showError = (error: unknown) =>
+    toast.error(isApiError(error) ? error.detail : "Could not update your cart.")
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8">
@@ -83,12 +87,21 @@ export function CartPage() {
                     variant="outline"
                     aria-label={`Decrease ${item.foodItemName} quantity`}
                     disabled={busy}
-                    onClick={() =>
-                      updateItem.mutate({
-                        foodItemId: item.foodItemId,
-                        request: { quantity: item.quantity - 1 },
-                      })
-                    }
+                    onClick={() => {
+                      if (item.quantity <= 1) {
+                        removeItem.mutate(item.foodItemId, {
+                          onError: showError,
+                        })
+                        return
+                      }
+                      updateItem.mutate(
+                        {
+                          foodItemId: item.foodItemId,
+                          request: { quantity: item.quantity - 1 },
+                        },
+                        { onError: showError }
+                      )
+                    }}
                   >
                     <Minus />
                   </Button>
@@ -98,10 +111,13 @@ export function CartPage() {
                     aria-label={`Increase ${item.foodItemName} quantity`}
                     disabled={busy}
                     onClick={() =>
-                      updateItem.mutate({
-                        foodItemId: item.foodItemId,
-                        request: { quantity: item.quantity + 1 },
-                      })
+                      updateItem.mutate(
+                        {
+                          foodItemId: item.foodItemId,
+                          request: { quantity: item.quantity + 1 },
+                        },
+                        { onError: showError }
+                      )
                     }
                   >
                     <Plus />
@@ -109,7 +125,9 @@ export function CartPage() {
                   <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => removeItem.mutate(item.foodItemId)}
+                    onClick={() =>
+                      removeItem.mutate(item.foodItemId, { onError: showError })
+                    }
                   >
                     <Trash2 />
                     Remove
@@ -125,7 +143,7 @@ export function CartPage() {
             <Button
               variant="outline"
               disabled={busy}
-              onClick={() => clear.mutate()}
+              onClick={() => clear.mutate(undefined, { onError: showError })}
             >
               Clear cart
             </Button>

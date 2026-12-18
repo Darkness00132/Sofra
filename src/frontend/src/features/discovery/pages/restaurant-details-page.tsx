@@ -1,7 +1,8 @@
 import { ArrowLeft, MapPin, Phone, Plus, ShoppingBag } from "lucide-react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import { useAddCartItemMutation } from "@/features/carts"
+import { isApiError } from "@/shared/api/client"
 import { PageLoader } from "@/shared/components/page-loader"
 import { Badge } from "@/shared/components/ui/badge"
 import { Button, buttonVariants } from "@/shared/components/ui/button"
@@ -16,6 +17,7 @@ import { useRestaurantDetailsQuery, useRestaurantMenuQuery } from "../service/ap
  */
 export function RestaurantDetailsPage() {
   const { restaurantId = "" } = useParams()
+  const navigate = useNavigate()
   const details = useRestaurantDetailsQuery(restaurantId)
   const menu = useRestaurantMenuQuery(restaurantId)
   const authenticated = useAuthStore(selectIsAuthenticated)
@@ -144,7 +146,21 @@ export function RestaurantDetailsPage() {
                                 { foodItemId: item.id, quantity: 1 },
                                 {
                                   onSuccess: () => toast.success(`Added ${item.name}`),
-                                  onError: () => toast.error("Could not add this item to the cart."),
+                                  onError: (error) => {
+                                    const message = isApiError(error)
+                                      ? error.detail
+                                      : "Could not add this item to the cart."
+                                    if (isApiError(error) && error.status === 409) {
+                                      toast.error(message, {
+                                        action: {
+                                          label: "View cart",
+                                          onClick: () => navigate("/cart"),
+                                        },
+                                      })
+                                      return
+                                    }
+                                    toast.error(message)
+                                  },
                                 }
                               )
                             }

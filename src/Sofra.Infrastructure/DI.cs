@@ -88,6 +88,8 @@ public static class DI
 
         services.AddHostedService<AdminSeedingService>();
 
+        services.AddHostedService<FoodCategorySeedingService>();
+
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
 
         services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
